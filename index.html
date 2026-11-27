@@ -1,1201 +1,895 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>Cotizador Comercial · Parque del Sendero (San Bernardo)</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #f1f5f3;
-      color: #0f241d;
-      -webkit-font-smoothing: antialiased;
-    }
-    input[type="range"] {
-      accent-color: #0f4c3a;
-    }
-    /* Evitar zoom en inputs iOS */
-    @media screen and (max-width: 768px) {
-      input, select, textarea {
-        font-size: 16px !important;
-      }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cotizador Comercial · Parque del Sendero San Bernardo</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>">
+<style>
+:root{
+  --bg:#0b1324;
+  --surface:#121d33;
+  --surface-2:#192742;
+  --border:#283b5e;
+  --text:#f1f5f9;
+  --text-dim:#94a3b8;
+  --accent:#10b981;
+  --accent-2:#38bdf8;
+  --warn:#f59e0b;
+  --danger:#ef4444;
+  --radius:16px;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Inter,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:radial-gradient(circle at top right,#162b4d 0%,#0b1324 55%);
+  color:var(--text);
+  line-height:1.45;
+  padding-bottom:48px;
+}
+header{
+  position:sticky;
+  top:0;
+  z-index:20;
+  background:rgba(11,19,36,.92);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  padding:14px 16px;
+}
+.head-inner{
+  max-width:1120px;
+  margin:0 auto;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.logo{
+  width:42px;
+  height:42px;
+  border-radius:12px;
+  background:linear-gradient(135deg,#10b981,#059669);
+  display:grid;
+  place-items:center;
+  font-weight:800;
+  font-size:20px;
+  color:#04130d;
+  box-shadow:0 6px 18px rgba(16,185,129,.28);
+}
+.brand h1{margin:0;font-size:17px;font-weight:750;letter-spacing:-.01em}
+.brand small{display:block;color:var(--text-dim);font-size:12px}
+.uf-box{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:6px 10px;
+}
+.uf-box label{font-size:11.5px;color:var(--text-dim);font-weight:600}
+.uf-box input{
+  width:105px;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:8px;
+  color:#fff;
+  padding:6px 8px;
+  font-size:14px;
+  font-weight:700;
+  text-align:right;
+}
+.uf-badge{
+  font-size:11px;
+  padding:4px 8px;
+  border-radius:999px;
+  background:rgba(16,185,129,.15);
+  color:#6ee7b7;
+  font-weight:600;
+}
+.uf-badge.offline{background:rgba(245,158,11,.15);color:#fcd34d}
+.btn-mini{
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  color:var(--text);
+  border-radius:8px;
+  padding:6px 9px;
+  font-size:12px;
+  cursor:pointer;
+}
+.btn-mini:hover{border-color:var(--accent)}
+
+.wrap{
+  max-width:1120px;
+  margin:18px auto 0;
+  padding:0 16px;
+  display:grid;
+  grid-template-columns:1.1fr .9fr;
+  gap:16px;
+}
+@media(max-width:900px){
+  .wrap{grid-template-columns:1fr}
+}
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:18px;
+  box-shadow:0 12px 30px rgba(0,0,0,.22);
+}
+.card h2{
+  margin:0 0 12px;
+  font-size:15.5px;
+  font-weight:700;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:540px){.grid2{grid-template-columns:1fr}}
+.field{margin-bottom:12px}
+.field label{
+  display:block;
+  font-size:12px;
+  color:var(--text-dim);
+  margin-bottom:5px;
+  font-weight:600;
+}
+select,input[type="text"],input[type="tel"],input[type="number"],textarea{
+  width:100%;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:10px;
+  color:var(--text);
+  padding:10px 12px;
+  font-size:14px;
+  font-family:inherit;
+}
+select:focus,input:focus,textarea:focus{
+  outline:none;
+  border-color:var(--accent);
+}
+.seg{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:6px;
+  background:var(--surface-2);
+  padding:5px;
+  border-radius:12px;
+  border:1px solid var(--border);
+}
+.seg button{
+  border:none;
+  background:transparent;
+  color:var(--text-dim);
+  padding:9px 8px;
+  border-radius:8px;
+  font-size:12.5px;
+  font-weight:700;
+  cursor:pointer;
+  transition:.15s;
+}
+.seg button.active{
+  background:var(--accent);
+  color:#04130d;
+}
+.range-box{
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:12px;
+  margin-bottom:12px;
+}
+.range-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  margin-bottom:8px;
+  font-size:13px;
+}
+.preset-btns{display:flex;gap:6px;margin-bottom:8px}
+.preset-btns button{
+  flex:1;
+  background:var(--surface);
+  border:1px solid var(--border);
+  color:var(--text);
+  padding:7px;
+  border-radius:8px;
+  font-size:12px;
+  font-weight:600;
+  cursor:pointer;
+}
+.preset-btns button.active{
+  border-color:var(--accent-2);
+  background:rgba(56,189,248,.14);
+  color:#7dd3fc;
+}
+input[type="range"]{width:100%;accent-color:var(--accent)}
+
+.srv-list{
+  display:grid;
+  gap:7px;
+  max-height:290px;
+  overflow-y:auto;
+  padding-right:4px;
+}
+.srv-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:9px 11px;
+  cursor:pointer;
+}
+.srv-item:hover{border-color:var(--accent-2)}
+.srv-left{display:flex;align-items:flex-start;gap:9px}
+.srv-left input{margin-top:3px;width:17px;height:17px;accent-color:var(--accent)}
+.srv-name{font-size:13px;font-weight:650}
+.srv-det{font-size:11.5px;color:var(--text-dim)}
+.srv-price{text-align:right;white-space:nowrap;font-size:12.5px;font-weight:700;color:#7dd3fc}
+
+.kpi-hero{
+  background:linear-gradient(145deg,#152847,#0f1d36);
+  border:1px solid rgba(16,185,129,.45);
+  border-radius:14px;
+  padding:16px;
+  margin-bottom:12px;
+}
+.kpi-tag{
+  display:inline-block;
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  padding:4px 9px;
+  border-radius:999px;
+  background:rgba(16,185,129,.18);
+  color:#6ee7b7;
+  margin-bottom:8px;
+}
+.kpi-tag.nf{background:rgba(56,189,248,.18);color:#7dd3fc}
+.kpi-main{font-size:28px;font-weight:800;letter-spacing:-.02em}
+.kpi-sub{font-size:13.5px;color:var(--text-dim);margin-top:2px}
+.breakdown{
+  border-top:1px solid var(--border);
+  margin-top:12px;
+  padding-top:10px;
+  display:grid;
+  gap:6px;
+  font-size:13px;
+}
+.b-row{display:flex;justify-content:space-between;gap:10px}
+.b-row span:first-child{color:var(--text-dim)}
+.b-row strong{font-variant-numeric:tabular-nums}
+
+.compare-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  margin-bottom:12px;
+}
+@media(max-width:520px){.compare-grid{grid-template-columns:1fr}}
+.cmp-card{
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:13px;
+}
+.cmp-card.ni{border-color:rgba(16,185,129,.55)}
+.cmp-card.nf{border-color:rgba(56,189,248,.55)}
+.cmp-card h3{margin:0 0 6px;font-size:13.5px}
+.cmp-val{font-size:21px;font-weight:800}
+.cmp-clp{font-size:12.5px;color:var(--text-dim);margin-bottom:8px}
+.cmp-note{font-size:11.5px;line-height:1.4;color:#cbd5e1}
+
+.alert-carencia{
+  background:rgba(245,158,11,.12);
+  border:1px solid rgba(245,158,11,.45);
+  border-radius:11px;
+  padding:10px 12px;
+  font-size:12px;
+  color:#fde68a;
+  margin-bottom:12px;
+}
+.maint-card{
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:12px;
+  margin-bottom:12px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.actions{
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr;
+  gap:8px;
+  margin-top:10px;
+}
+@media(max-width:520px){.actions{grid-template-columns:1fr}}
+.btn{
+  border:none;
+  border-radius:11px;
+  padding:12px 14px;
+  font-size:13.5px;
+  font-weight:750;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  text-decoration:none;
+}
+.btn-wa{background:#22c55e;color:#052e16}
+.btn-mail{background:#38bdf8;color:#082f49}
+.btn-copy{background:var(--surface-2);border:1px solid var(--border);color:var(--text)}
+.toast{
+  position:fixed;
+  bottom:18px;
+  left:50%;
+  transform:translateX(-50%);
+  background:#10b981;
+  color:#04130d;
+  font-weight:700;
+  padding:10px 16px;
+  border-radius:999px;
+  font-size:13px;
+  display:none;
+  z-index:50;
+}
+</style>
 </head>
-<body class="min-h-screen pb-14">
+<body>
 
-  <!-- CABECERA INSTITUCIONAL + UF EN VIVO / OFFLINE -->
-  <header class="sticky top-0 z-40 bg-gradient-to-r from-[#0b3b2d] via-[#114e3c] to-[#0d4233] text-white shadow-lg border-b border-emerald-800/60">
-    <div class="max-w-6xl mx-auto px-3.5 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center text-xl shrink-0">
-          🌿
-        </div>
-        <div>
-          <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">
-            Parque del Sendero · San Bernardo
-          </h1>
-          <p class="text-xs text-emerald-100/85 font-medium">
-            Cotizador Comercial Ejecutivo · Vigencia Oct. 2025
-          </p>
-        </div>
-      </div>
-
-      <!-- CONTROL UF DEL DÍA -->
-      <div class="flex flex-wrap items-center gap-2 bg-black/25 border border-white/20 px-3 py-1.5 rounded-xl w-full sm:w-auto justify-between sm:justify-end">
-        <div class="flex items-center gap-1.5 text-xs font-semibold">
-          <span id="ufDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
-          <span id="ufStatusText" class="text-emerald-50">Cargando UF...</span>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <div class="flex items-center bg-white text-slate-900 rounded-lg px-2 py-1 shadow-inner">
-            <span class="text-xs font-extrabold text-[#0b3b2d] mr-1">UF $</span>
-            <input
-              type="number"
-              id="ufInput"
-              step="0.01"
-              min="1000"
-              aria-label="Valor UF del día"
-              class="w-24 font-bold text-sm bg-transparent outline-none text-right"
-            />
-          </div>
-          <button
-            type="button"
-            id="btnRefreshUf"
-            title="Consultar UF en línea"
-            class="bg-white/15 hover:bg-white/25 active:scale-95 text-white border border-white/25 rounded-lg px-2.5 py-1.5 text-xs font-bold transition"
-          >
-            ↻
-          </button>
-        </div>
+<header>
+  <div class="head-inner">
+    <div class="brand">
+      <div class="logo">S</div>
+      <div>
+        <h1>Cotizador Parque del Sendero</h1>
+        <small>San Bernardo · Tarifario vigente desde Octubre 2025</small>
       </div>
     </div>
-  </header>
-
-  <main class="max-w-6xl mx-auto px-3.5 pt-4 space-y-4">
-
-    <!-- BARRA SUPERIOR: CRITERIO IVA & MODALIDAD DE COTIZACIÓN -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-3">
-      <!-- Selector Exclusivo de Modalidad (NI por defecto) -->
-      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-extrabold uppercase tracking-wider text-[#0b3b2d]">
-            Modalidad a Cotizar y Enviar
-          </span>
-          <span id="modeBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900">
-            Uso inmediato · Sin carencia
-          </span>
-        </div>
-        <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200" role="group" aria-label="Modalidad de cotización">
-          <button type="button" id="btnModeNI" class="py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition text-center">
-            Solo NI (Inmediata)
-          </button>
-          <button type="button" id="btnModeNF" class="py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition text-center">
-            Solo NF (Futura)
-          </button>
-          <button type="button" id="btnModeBoth" class="py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition text-center">
-            Comparar NI vs NF
-          </button>
-        </div>
-        <p id="modeHelperText" class="text-xs text-slate-600">
-          <strong>Necesidad Inmediata (NI):</strong> Disponibilidad inmediata desde el día 1, sin riesgo de devolver descuentos por uso anticipado.
-        </p>
-      </div>
-
-      <!-- Criterio IVA -->
-      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-2.5">
-        <div>
-          <span class="text-xs font-extrabold uppercase tracking-wider text-[#0b3b2d] block">
-            Tratamiento IVA (Nota * Tarifario)
-          </span>
-          <p id="taxHelperText" class="text-xs text-slate-500 mt-0.5">
-            Aplica +19% IVA a producto y servicios según nota "*afecto a IVA".
-          </p>
-        </div>
-        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200" role="group" aria-label="Criterio IVA">
-          <button type="button" id="btnTaxPlus" class="py-2.5 px-2 rounded-lg text-xs font-bold transition text-center">
-            Publicado + 19% IVA
-          </button>
-          <button type="button" id="btnTaxIncluded" class="py-2.5 px-2 rounded-lg text-xs font-bold transition text-center">
-            Publicado = Final
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- PASO 1: SECTOR / PRODUCTO, MODALIDAD (SEPULTURA/PLAN) Y TAMAÑO -->
-    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm sm:text-base font-extrabold text-[#0b3b2d]">
-          1. Sector / Línea de Producto y Tamaño
-        </h2>
-        <span id="selectedProductTag" class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-900 border border-emerald-200">
-          Parque del Sendero · Sepultura
-        </span>
-      </div>
-
-      <!-- Grilla de Sectores -->
-      <div id="sectorGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
-
-      <!-- Tipo y Rango de Capacidad -->
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-3 border-t border-slate-200">
-        <!-- Sepultura vs Plan -->
-        <div class="md:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Tipo de Producto</span>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" id="btnTypeSepultura" class="py-2.5 px-3 rounded-xl font-bold text-sm border transition">
-              Sepultura
-            </button>
-            <button type="button" id="btnTypePlan" class="py-2.5 px-3 rounded-xl font-bold text-sm border transition">
-              Plan
-            </button>
-          </div>
-          <p id="typeNote" class="text-xs text-slate-600">
-            Capacidad: 2 a 10 fallecidos.
-          </p>
-        </div>
-
-        <!-- Capacidad / Ubicación -->
-        <div class="md:col-span-7 bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Tamaño / Capacidad en Rango</span>
-            <span id="capDisplay" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-950">
-              Capacidad est.: 2 fallecidos
-            </span>
-          </div>
-
-          <div class="grid grid-cols-3 gap-2">
-            <button type="button" data-ratio="0" class="preset-btn py-2 px-2 rounded-lg text-xs font-bold border transition">
-              Mínimo (Desde)
-            </button>
-            <button type="button" data-ratio="0.5" class="preset-btn py-2 px-2 rounded-lg text-xs font-bold border transition">
-              Intermedio
-            </button>
-            <button type="button" data-ratio="1" class="preset-btn py-2 px-2 rounded-lg text-xs font-bold border transition">
-              Máximo (Hasta)
-            </button>
-          </div>
-
-          <div class="flex items-center gap-3">
-            <input type="range" id="rangeSlider" min="0" max="100" value="0" class="w-full h-2 cursor-pointer" />
-            <span id="pctDisplay" class="text-xs font-extrabold text-slate-700 w-12 text-right">0%</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- PASO 2: RESULTADO ECONÓMICO (SEGÚN MODALIDAD ELEGIDA: SOLO NI, SOLO NF O COMPARATIVA) -->
-    <section id="quoteCardsContainer" class="grid grid-cols-1 gap-4">
-      <!-- TARJETA NECESIDAD INMEDIATA (NI) -->
-      <article id="cardNI" class="bg-white rounded-2xl border-2 border-[#0f4c3a] p-5 shadow-md flex flex-col justify-between gap-4 relative">
-        <div class="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <span class="inline-block text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-950 mb-1">
-              Disponibilidad Inmediata · Sin Carencia
-            </span>
-            <h2 class="text-lg sm:text-xl font-extrabold text-[#0b3b2d]">
-              Necesidad Inmediata (NI)
-            </h2>
-            <p class="text-xs text-slate-600">
-              Uso inmediato sin espera ni devolución de descuentos por ocupación temprana.
-            </p>
-          </div>
-        </div>
-
-        <div class="border-y border-dashed border-slate-300 py-3 space-y-2 text-sm">
-          <div class="flex justify-between items-baseline">
-            <span class="text-slate-600">Valor Producto (<span id="niBaseLabel">Neto publicado</span>)</span>
-            <strong id="niProdBaseUf" class="font-bold text-slate-900">84,00 UF</strong>
-          </div>
-          <div id="niIvaRow" class="flex justify-between items-baseline">
-            <span class="text-slate-600">IVA Producto (19%)</span>
-            <strong id="niProdIvaUf" class="font-bold text-slate-900">15,96 UF</strong>
-          </div>
-          <div class="flex justify-between items-baseline">
-            <span class="text-slate-600">Servicios Asociados (<span id="niSrvCount">1</span> selec.)</span>
-            <strong id="niSrvTotalUf" class="font-bold text-slate-900">0,71 UF</strong>
-          </div>
-        </div>
-
-        <div class="bg-emerald-50/90 border border-emerald-200 rounded-xl p-4">
-          <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-900">
-            Total Final Necesidad Inmediata
-          </div>
-          <div id="niTotalClp" class="text-3xl sm:text-4xl font-extrabold text-[#0b3b2d] tracking-tight my-1">
-            $0
-          </div>
-          <div id="niTotalUf" class="text-sm font-bold text-slate-700">
-            0,00 UF (IVA incluido)
-          </div>
-        </div>
-      </article>
-
-      <!-- TARJETA NECESIDAD FUTURA (NF) -->
-      <article id="cardNF" class="bg-white rounded-2xl border-2 border-amber-500 p-5 shadow-md flex flex-col justify-between gap-4 relative">
-        <div class="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <span class="inline-block text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-950 mb-1">
-              Planificación · Carencia 6 Meses
-            </span>
-            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">
-              Necesidad Futura (NF)
-            </h2>
-            <p class="text-xs text-slate-600">
-              Sujeta a 6 meses sin uso. Si se ocupa antes, se reintegra el descuento de carencia.
-            </p>
-          </div>
-        </div>
-
-        <div class="border-y border-dashed border-slate-300 py-3 space-y-2 text-sm">
-          <div class="flex justify-between items-baseline">
-            <span class="text-slate-600">Valor Producto (<span id="nfBaseLabel">Neto publicado</span>)</span>
-            <strong id="nfProdBaseUf" class="font-bold text-slate-900">74,00 UF</strong>
-          </div>
-          <div id="nfIvaRow" class="flex justify-between items-baseline">
-            <span class="text-slate-600">IVA Producto (19%)</span>
-            <strong id="nfProdIvaUf" class="font-bold text-slate-900">14,06 UF</strong>
-          </div>
-          <div class="flex justify-between items-baseline">
-            <span class="text-slate-600">Servicios Asociados (<span id="nfSrvCount">1</span> selec.)</span>
-            <strong id="nfSrvTotalUf" class="font-bold text-slate-900">0,71 UF</strong>
-          </div>
-        </div>
-
-        <!-- Aviso Descuento Carencia -->
-        <div id="carenciaAlertBox" class="bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs text-amber-950">
-          <div class="font-extrabold flex items-center justify-between gap-2">
-            <span>⚠️ Descuento de Carencia aplicado:</span>
-            <span id="carenciaAmountTag" class="text-sm font-extrabold">10,00 UF</span>
-          </div>
-          <p id="carenciaWarningText" class="mt-1 text-amber-900/90 leading-snug">
-            Si requiere uso antes de cumplir 6 meses, deberá devolver íntegramente este descuento.
-          </p>
-        </div>
-
-        <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-4">
-          <div class="text-xs font-extrabold uppercase tracking-wider text-amber-950">
-            Total Final Necesidad Futura
-          </div>
-          <div id="nfTotalClp" class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight my-1">
-            $0
-          </div>
-          <div id="nfTotalUf" class="text-sm font-bold text-slate-700">
-            0,00 UF (IVA incluido)
-          </div>
-        </div>
-      </article>
-    </section>
-
-    <!-- MANTENCIÓN ANUAL Y CUOTA MENSUAL ESTIMADA -->
-    <section class="bg-gradient-to-br from-[#0b3b2d] to-[#175845] text-white rounded-2xl p-4 sm:p-5 shadow-md grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-      <div class="md:col-span-7 space-y-2">
-        <h3 class="text-base font-extrabold flex items-center gap-2">
-          🛡️ Mantención Anual y Cuota Mensual Estimada
-        </h3>
-        <p class="text-xs text-emerald-100/90">
-          Según tarifario oficial (Precio Neto + 19% IVA), prorrateado a 12 meses:
-        </p>
-        <div class="flex flex-wrap gap-2 text-xs">
-          <span class="bg-white/15 border border-white/20 px-2.5 py-1 rounded-lg">
-            Anual Neta: <strong id="maintNetYearUf">2,70 UF</strong>
-          </span>
-          <span class="bg-white/15 border border-white/20 px-2.5 py-1 rounded-lg">
-            + IVA (19%): <strong id="maintIvaYearUf">0,51 UF</strong>
-          </span>
-          <span class="bg-white/15 border border-white/20 px-2.5 py-1 rounded-lg">
-            Total Anual c/IVA: <strong id="maintGrossYearUf">3,21 UF</strong>
-          </span>
-        </div>
-      </div>
-
-      <div class="md:col-span-5 bg-white/15 border border-white/25 rounded-xl p-3.5 md:text-right">
-        <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-200">
-          Mantención Mensual (IVA Incluido)
-        </div>
-        <div id="maintMonthClp" class="text-2xl sm:text-3xl font-extrabold my-0.5">
-          $0 / mes
-        </div>
-        <div id="maintMonthUf" class="text-xs font-semibold text-emerald-100">
-          0,27 UF / mes
-        </div>
-      </div>
-    </section>
-
-    <!-- PASO 3: SERVICIOS ASOCIADOS -->
-    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 class="text-sm sm:text-base font-extrabold text-[#0b3b2d]">
-            2. Servicios Asociados a Sepulturas (Opcional / Sumable al Total)
-          </h2>
-          <p class="text-xs text-slate-500">
-            Marca los servicios que necesites incluir en el valor final de la cotización.
-          </p>
-        </div>
-        <button
-          type="button"
-          id="btnClearServices"
-          class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition"
-        >
-          Desmarcar todos
-        </button>
-      </div>
-
-      <div id="servicesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
-    </section>
-
-    <!-- PASO 4: FIRMA DEL ASESOR Y DATOS DEL CLIENTE -->
-    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm sm:text-base font-extrabold text-[#0b3b2d]">
-          3. Firma del Asesor y Destinatario
-        </h2>
-        <span class="text-xs text-slate-500">Se guarda automáticamente en este dispositivo</span>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div>
-          <label for="advisorName" class="block text-xs font-bold text-slate-700 mb-1">
-            Nombre del Asesor (Firma)
-          </label>
-          <input
-            type="text"
-            id="advisorName"
-            placeholder="Ej: Marcelo Pérez"
-            class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-[#0f4c3a] px-3 py-2.5 text-sm font-medium outline-none"
-          />
-        </div>
-
-        <div>
-          <label for="advisorPhone" class="block text-xs font-bold text-slate-700 mb-1">
-            Teléfono / WhatsApp Asesor
-          </label>
-          <input
-            type="tel"
-            id="advisorPhone"
-            placeholder="Ej: +56 9 1234 5678"
-            class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-[#0f4c3a] px-3 py-2.5 text-sm font-medium outline-none"
-          />
-        </div>
-
-        <div>
-          <label for="clientName" class="block text-xs font-bold text-slate-700 mb-1">
-            Nombre Cliente / Familia (Opcional)
-          </label>
-          <input
-            type="text"
-            id="clientName"
-            placeholder="Ej: Familia González"
-            class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-[#0f4c3a] px-3 py-2.5 text-sm font-medium outline-none"
-          />
-        </div>
-      </div>
-    </section>
-
-    <!-- PASO 5: VISTA PREVIA EN VIVO Y BOTONES DE ENVÍO -->
-    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm sm:text-base font-extrabold text-[#0b3b2d]">
-          4. Vista Previa de Cotización a Enviar
-        </h2>
-        <span id="previewModeLabel" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
-          Enviando: Solo Necesidad Inmediata (NI)
-        </span>
-      </div>
-
-      <textarea
-        id="quotePreviewText"
-        rows="11"
-        readonly
-        class="w-full rounded-xl border border-slate-300 bg-slate-50 p-3 text-xs sm:text-sm text-slate-800 leading-relaxed outline-none resize-y"
-      ></textarea>
-
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-        <button
-          type="button"
-          id="btnSendWhatsapp"
-          class="bg-[#16a34a] hover:bg-[#15803d] active:scale-[0.99] text-white font-extrabold py-3.5 px-4 rounded-xl shadow-sm flex items-center justify-center gap-2 text-sm transition"
-        >
-          <span>💬</span> Enviar por WhatsApp
-        </button>
-
-        <button
-          type="button"
-          id="btnSendEmail"
-          class="bg-[#0f4c3a] hover:bg-[#0b3b2d] active:scale-[0.99] text-white font-extrabold py-3.5 px-4 rounded-xl shadow-sm flex items-center justify-center gap-2 text-sm transition"
-        >
-          <span>✉️</span> Enviar por Correo
-        </button>
-
-        <button
-          type="button"
-          id="btnCopyQuote"
-          class="bg-slate-100 hover:bg-slate-200 active:scale-[0.99] text-slate-900 border border-slate-300 font-extrabold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 text-sm transition"
-        >
-          <span>📋</span> Copiar Cotización
-        </button>
-      </div>
-    </section>
-
-    <!-- NOTAS LEGALES OFICIALES -->
-    <footer class="bg-white rounded-2xl border border-slate-200 p-4 text-xs text-slate-600 space-y-1">
-      <div class="font-bold text-slate-800">Condiciones Oficiales Tarifario Parque del Sendero (Vigencia Octubre 2025):</div>
-      <div>• <strong>*IVA:</strong> Precio indicado se encuentra afecto a IVA (19%) a beneficio fiscal que Sendero se encuentra obligado a recaudar y enterar al Fisco.</div>
-      <div>• <strong>Necesidad Inmediata (NI):</strong> Modalidad de compra en la que el cliente puede utilizar su producto de manera inmediata, sin período de carencia.</div>
-      <div>• <strong>Necesidad Futura (NF) y Carencia:</strong> Período de carencia de <strong>6 meses</strong> durante el cual el titular se compromete a no usar su producto, obteniendo el Descuento de Carencia. En caso de requerir uso antes del vencimiento de los 6 meses, dicho descuento deberá ser devuelto de manera íntegra.</div>
-      <div>• <strong>**Servicio de Reducción:</strong> No incluye Urna de reducción. Precios sujetos a modificaciones según stock y condiciones generales.</div>
-    </footer>
-
-  </main>
-
-  <!-- TOAST NOTIFICACIÓN -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 z-50">
-    Listo
+    <div class="uf-box">
+      <label for="ufInput">UF del día ($)</label>
+      <input type="text" id="ufInput" inputmode="decimal" autocomplete="off" placeholder="Ej: 39650.50">
+      <button type="button" class="btn-mini" id="btnFetchUf" title="Actualizar UF online">↻</button>
+      <span class="uf-badge" id="ufStatus">Cargando UF…</span>
+    </div>
   </div>
-
-  <script>
-    (function () {
-      "use strict";
-
-      // 1. TABLA OFICIAL PRODUCTOS SAN BERNARDO (VIGENCIA OCTUBRE 2025)
-      const PRODUCTS_DB = [
-        {
-          id: "sendero",
-          sector: "Parque del Sendero",
-          variants: {
-            Sepultura: { capDesde: 2, capHasta: 10, niDesde: 84, niHasta: 342, nfDesde: 74, nfHasta: 312, carenciaDesde: 10, carenciaHasta: 30, mantAnualDesde: 2.7, mantAnualHasta: 5.4 },
-            Plan:      { capDesde: 2, capHasta: 18, niDesde: 94, niHasta: 456, nfDesde: 84, nfHasta: 420, carenciaDesde: 10, carenciaHasta: 36, mantAnualDesde: 2.7, mantAnualHasta: 5.4 }
-          }
-        },
-        {
-          id: "jerusalen",
-          sector: "Nueva Jerusalén",
-          variants: {
-            Sepultura: { capDesde: 2, capHasta: 10, niDesde: 84, niHasta: 342, nfDesde: 74, nfHasta: 312, carenciaDesde: 10, carenciaHasta: 30, mantAnualDesde: 2.7, mantAnualHasta: 5.4 },
-            Plan:      { capDesde: 2, capHasta: 18, niDesde: 94, niHasta: 456, nfDesde: 84, nfHasta: 420, carenciaDesde: 10, carenciaHasta: 36, mantAnualDesde: 2.7, mantAnualHasta: 5.4 }
-          }
-        },
-        {
-          id: "nuestra_familia",
-          sector: "Nuestra Familia",
-          variants: {
-            Sepultura: { capDesde: 2, capHasta: 10, niDesde: 84, niHasta: 342, nfDesde: 74, nfHasta: 312, carenciaDesde: 10, carenciaHasta: 30, mantAnualDesde: 2.7, mantAnualHasta: 5.4 },
-            Plan:      { capDesde: 2, capHasta: 18, niDesde: 94, niHasta: 456, nfDesde: 84, nfHasta: 420, carenciaDesde: 10, carenciaHasta: 36, mantAnualDesde: 2.7, mantAnualHasta: 5.4 }
-          }
-        },
-        {
-          id: "memorias",
-          sector: "Memorias Familiares",
-          variants: {
-            Sepultura: { capDesde: 3, capHasta: 10, niDesde: 175, niHasta: 411, nfDesde: 160, nfHasta: 381, carenciaDesde: 15, carenciaHasta: 30, mantAnualDesde: 2.7, mantAnualHasta: 5.4 },
-            Plan:      { capDesde: 2, capHasta: 9,  niDesde: 179, niHasta: 354, nfDesde: 143, nfHasta: 318, carenciaDesde: 36, carenciaHasta: 36, mantAnualDesde: 2.7, mantAnualHasta: 5.4 }
-          }
-        },
-        {
-          id: "tradicion",
-          sector: "Tradición Familiar",
-          variants: {
-            Sepultura: { capDesde: 3, capHasta: 10, niDesde: 159, niHasta: 479, nfDesde: 144, nfHasta: 449, carenciaDesde: 15, carenciaHasta: 30, mantAnualDesde: 2.7, mantAnualHasta: 5.4 },
-            Plan:      { capDesde: 2, capHasta: 18, niDesde: 193, niHasta: 568, nfDesde: 157, nfHasta: 532, carenciaDesde: 36, carenciaHasta: 36, mantAnualDesde: 2.7, mantAnualHasta: 5.4 }
-          }
-        },
-        {
-          id: "mausoleo",
-          sector: "Jardín Mausoleo",
-          variants: {
-            Sepultura: { capDesde: 3, capHasta: 10, niDesde: 305, niHasta: 585, nfDesde: 305, nfHasta: 555, carenciaDesde: 0, carenciaHasta: 30, mantAnualDesde: 2.7, mantAnualHasta: 5.4 },
-            Plan:      { capDesde: 2, capHasta: 9,  niDesde: 340, niHasta: 438, nfDesde: 340, nfHasta: 438, carenciaDesde: 0, carenciaHasta: 0,  mantAnualDesde: 2.7, mantAnualHasta: 5.4 }
-          }
-        },
-        {
-          id: "monumento",
-          sector: "Jardín Monumento",
-          variants: {
-            Sepultura: { capDesde: 3, capHasta: 4, niDesde: 305, niHasta: 305, nfDesde: 305, nfHasta: 305, carenciaDesde: 0, carenciaHasta: 0, mantAnualDesde: 2.7, mantAnualHasta: 5.4 },
-            Plan:      { capDesde: 4, capHasta: 7, niDesde: 385, niHasta: 385, nfDesde: 380, nfHasta: 380, carenciaDesde: 0, carenciaHasta: 0, mantAnualDesde: 2.7, mantAnualHasta: 5.4 }
-          }
-        },
-        {
-          id: "jardines",
-          sector: "Jardines",
-          variants: {
-            Sepultura: null,
-            Plan:      { capDesde: 8, capHasta: 14, niDesde: 663, niHasta: 1123, nfDesde: 663, nfHasta: 1123, carenciaDesde: 0, carenciaHasta: 0, mantAnualDesde: 6.9, mantAnualHasta: 6.9 }
-          }
-        }
-      ];
-
-      // 2. TABLA OFICIAL SERVICIOS ASOCIADOS A SEPULTURAS (VIGENCIA OCTUBRE 2025)
-      const SERVICES_DB = [
-        { id: "sepultacion",    name: "Servicio de Sepultación",                 detail: "Inhumación en sepultura",                       uf: 15.47, defaultChecked: false },
-        { id: "red_apertura",   name: "Servicio de Reducción · Apertura",        detail: "Apertura de Sepultura (**no incl. urna)",       uf: 9.52,  defaultChecked: false },
-        { id: "red_proceso",    name: "Servicio de Reducción · Proceso",         detail: "Proceso de Reducción (**no incl. urna)",        uf: 8.33,  defaultChecked: false },
-        { id: "exhumacion",     name: "Servicio de Exhumación",                  detail: "Exhumación de restos",                          uf: 7.14,  defaultChecked: false },
-        { id: "traslado_ext",   name: "Servicio de Traslado Externo",            detail: "Desde otro cementerio o recinto",               uf: 10.71, defaultChecked: false },
-        { id: "traslado_int",   name: "Servicio de Traslado Interno",            detail: "Dentro del mismo parque",                       uf: 14.28, defaultChecked: false },
-        { id: "deposito_trans", name: "Depósito transitorio de restos",          detail: "Resguardo temporal",                            uf: 1.79,  defaultChecked: false },
-        { id: "grabado_sb",     name: "Grabado de lápidas (San Bernardo/Otras)", detail: "Arica, Iquique, V. Alemana, Quilpué, Valpo., S. Antonio, Maipú, S. Bernardo, Rancagua, Concepción", uf: 0.60, defaultChecked: true },
-        { id: "grabado_temuco", name: "Grabado de lápidas (Temuco)",             detail: "Tarifa exclusiva Temuco",                       uf: 1.31,  defaultChecked: false }
-      ];
-
-      const STORAGE_KEY = "sendero_cotizador_v2";
-      const UF_CACHE_KEY = "sendero_uf_cache_v2";
-
-      // Estado inicial con NI como modalidad principal por defecto
-      let state = {
-        sectorId: "sendero",
-        tipo: "Sepultura",
-        ratio: 0,
-        quoteMode: "NI", // "NI" | "NF" | "BOTH"
-        addIvaToPublished: true,
-        ufValue: 38450,
-        ufDate: "Referencial",
-        ufOnline: false,
-        advisorName: "Marcelo Pérez",
-        advisorPhone: "",
-        clientName: "",
-        selectedServices: new Set(SERVICES_DB.filter(s => s.defaultChecked).map(s => s.id))
-      };
-
-      function loadSavedState() {
-        try {
-          const cachedUf = JSON.parse(localStorage.getItem(UF_CACHE_KEY) || "null");
-          if (cachedUf && cachedUf.value > 1000) {
-            state.ufValue = Number(cachedUf.value);
-            state.ufDate = cachedUf.date || "Guardada";
-          }
-          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-          if (saved) {
-            if (saved.sectorId) state.sectorId = saved.sectorId;
-            if (saved.tipo) state.tipo = saved.tipo;
-            if (typeof saved.ratio === "number") state.ratio = saved.ratio;
-            if (["NI", "NF", "BOTH"].includes(saved.quoteMode)) state.quoteMode = saved.quoteMode;
-            if (typeof saved.addIvaToPublished === "boolean") state.addIvaToPublished = saved.addIvaToPublished;
-            if (typeof saved.advisorName === "string") state.advisorName = saved.advisorName;
-            if (typeof saved.advisorPhone === "string") state.advisorPhone = saved.advisorPhone;
-            if (Array.isArray(saved.selectedServices)) {
-              state.selectedServices = new Set(saved.selectedServices);
-            }
-          }
-        } catch (e) {}
-      }
-
-      function persistState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            sectorId: state.sectorId,
-            tipo: state.tipo,
-            ratio: state.ratio,
-            quoteMode: state.quoteMode,
-            addIvaToPublished: state.addIvaToPublished,
-            advisorName: state.advisorName,
-            advisorPhone: state.advisorPhone,
-            selectedServices: Array.from(state.selectedServices)
-          }));
-        } catch (e) {}
-      }
-
-      function persistUfCache(val, dateStr) {
-        try {
-          localStorage.setItem(UF_CACHE_KEY, JSON.stringify({
-            value: val,
-            date: dateStr
-          }));
-        } catch (e) {}
-      }
-
-      // Consulta UF del día desde mindicador.cl con respaldo
-      async function fetchLiveUf() {
-        const statusText = document.getElementById("ufStatusText");
-        const dot = document.getElementById("ufDot");
-        statusText.textContent = "Consultando UF...";
-
-        try {
-          const ctrl = new AbortController();
-          const timer = setTimeout(() => ctrl.abort(), 5000);
-          const res = await fetch("https://mindicador.cl/api/uf", { signal: ctrl.signal });
-          clearTimeout(timer);
-          if (res.ok) {
-            const data = await res.json();
-            if (data && Array.isArray(data.serie) && data.serie.length > 0) {
-              const item = data.serie[0];
-              const val = Number(item.valor);
-              const fecha = new Date(item.fecha).toLocaleDateString("es-CL");
-              if (val > 1000) {
-                state.ufValue = val;
-                state.ufDate = fecha;
-                state.ufOnline = true;
-                persistUfCache(val, fecha);
-                updateUfUI();
-                render();
-                return;
-              }
-            }
-          }
-        } catch (err) {}
-
-        state.ufOnline = false;
-        dot.classList.remove("bg-emerald-400");
-        dot.classList.add("bg-amber-400");
-        updateUfUI();
-        render();
-      }
-
-      function updateUfUI() {
-        const dot = document.getElementById("ufDot");
-        const statusText = document.getElementById("ufStatusText");
-        const ufInput = document.getElementById("ufInput");
-
-        ufInput.value = state.ufValue.toFixed(2);
-        if (state.ufOnline) {
-          dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block";
-          statusText.textContent = `UF al día (${state.ufDate})`;
-        } else {
-          dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400 inline-block";
-          statusText.textContent = `UF Offline / Manual (${state.ufDate})`;
-        }
-      }
-
-      const fmtClp = (num) => "$" + Math.round(num).toLocaleString("es-CL");
-      const fmtUf = (num) => num.toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " UF";
-
-      function showToast(msg) {
-        const el = document.getElementById("toast");
-        el.textContent = msg;
-        el.classList.remove("opacity-0");
-        el.classList.add("opacity-100");
-        clearTimeout(showToast._t);
-        showToast._t = setTimeout(() => {
-          el.classList.remove("opacity-100");
-          el.classList.add("opacity-0");
-        }, 2400);
-      }
-
-      function getActiveProductAndVariant() {
-        const prod = PRODUCTS_DB.find(p => p.id === state.sectorId) || PRODUCTS_DB[0];
-        let variant = prod.variants[state.tipo];
-        if (!variant) {
-          state.tipo = prod.variants.Sepultura ? "Sepultura" : "Plan";
-          variant = prod.variants[state.tipo];
-        }
-        return { prod, variant };
-      }
-
-      function lerp(min, max, ratio) {
-        return min + (max - min) * ratio;
-      }
-
-      function computeQuote() {
-        const { prod, variant } = getActiveProductAndVariant();
-        const r = state.ratio;
-        const uf = Math.max(1, Number(state.ufValue) || 38450);
-        const taxMult = state.addIvaToPublished ? 1.19 : 1.0;
-
-        const capEst = Math.round(lerp(variant.capDesde, variant.capHasta, r));
-        const niPubUf = lerp(variant.niDesde, variant.niHasta, r);
-        const nfPubUf = lerp(variant.nfDesde, variant.nfHasta, r);
-        const carenciaPubUf = lerp(variant.carenciaDesde, variant.carenciaHasta, r);
-
-        const niIvaUf = state.addIvaToPublished ? niPubUf * 0.19 : 0;
-        const nfIvaUf = state.addIvaToPublished ? nfPubUf * 0.19 : 0;
-
-        const niProdFinalUf = niPubUf * taxMult;
-        const nfProdFinalUf = nfPubUf * taxMult;
-
-        let srvPubUf = 0;
-        const chosenServicesList = [];
-        SERVICES_DB.forEach(s => {
-          if (state.selectedServices.has(s.id)) {
-            srvPubUf += s.uf;
-            chosenServicesList.push({
-              ...s,
-              finalUf: s.uf * taxMult,
-              finalClp: s.uf * taxMult * uf
-            });
-          }
-        });
-        const srvFinalUf = srvPubUf * taxMult;
-
-        const niTotalUf = niProdFinalUf + srvFinalUf;
-        const nfTotalUf = nfProdFinalUf + srvFinalUf;
-        const niTotalClp = niTotalUf * uf;
-        const nfTotalClp = nfTotalUf * uf;
-
-        const carenciaFinalUf = carenciaPubUf * taxMult;
-        const carenciaFinalClp = carenciaFinalUf * uf;
-
-        const maintNetYearUf = lerp(variant.mantAnualDesde, variant.mantAnualHasta, r);
-        const maintIvaYearUf = maintNetYearUf * 0.19;
-        const maintGrossYearUf = maintNetYearUf * 1.19;
-        const maintMonthUf = maintGrossYearUf / 12;
-        const maintMonthClp = maintMonthUf * uf;
-
-        return {
-          prod,
-          tipo: state.tipo,
-          variant,
-          capEst,
-          uf,
-          niPubUf,
-          niIvaUf,
-          niProdFinalUf,
-          nfPubUf,
-          nfIvaUf,
-          nfProdFinalUf,
-          carenciaPubUf,
-          carenciaFinalUf,
-          carenciaFinalClp,
-          srvFinalUf,
-          chosenServicesList,
-          niTotalUf,
-          nfTotalUf,
-          niTotalClp,
-          nfTotalClp,
-          maintNetYearUf,
-          maintIvaYearUf,
-          maintGrossYearUf,
-          maintMonthUf,
-          maintMonthClp
-        };
-      }
-
-      function renderSectors() {
-        const grid = document.getElementById("sectorGrid");
-        grid.innerHTML = PRODUCTS_DB.map(p => {
-          const isActive = p.id === state.sectorId;
-          const minNi = p.variants.Sepultura ? p.variants.Sepultura.niDesde : p.variants.Plan.niDesde;
-          const maxNi = p.variants.Plan ? p.variants.Plan.niHasta : p.variants.Sepultura.niHasta;
-          const onlyPlan = !p.variants.Sepultura ? " · Solo Plan" : "";
-          return `
-            <button
-              type="button"
-              data-sector="${p.id}"
-              class="text-left p-3 rounded-xl border-2 transition flex flex-col justify-between gap-0.5 ${
-                isActive
-                  ? "bg-emerald-50 border-[#0f4c3a] shadow-sm"
-                  : "bg-slate-50 hover:bg-white border-slate-200 hover:border-emerald-600/50"
-              }"
-            >
-              <span class="text-xs sm:text-sm font-extrabold ${isActive ? "text-[#0b3b2d]" : "text-slate-800"}">
-                ${p.sector}
-              </span>
-              <span class="text-[11px] font-medium text-slate-500">
-                NI: ${minNi} a ${maxNi} UF${onlyPlan}
-              </span>
-            </button>
-          `;
-        }).join("");
-
-        grid.querySelectorAll("button[data-sector]").forEach(btn => {
-          btn.addEventListener("click", () => {
-            state.sectorId = btn.dataset.sector;
-            persistState();
-            render();
-          });
-        });
-      }
-
-      function renderServices(q) {
-        const grid = document.getElementById("servicesGrid");
-        const taxMult = state.addIvaToPublished ? 1.19 : 1.0;
-
-        grid.innerHTML = SERVICES_DB.map(s => {
-          const checked = state.selectedServices.has(s.id);
-          const finalUf = s.uf * taxMult;
-          const finalClp = finalUf * q.uf;
-          return `
-            <label class="flex items-start gap-2.5 p-3 rounded-xl border-2 cursor-pointer transition select-none ${
-              checked
-                ? "bg-emerald-50/80 border-[#0f4c3a]"
-                : "bg-slate-50 hover:bg-white border-slate-200"
-            }">
-              <input
-                type="checkbox"
-                data-srv="${s.id}"
-                ${checked ? "checked" : ""}
-                class="w-5 h-5 mt-0.5 accent-[#0f4c3a] cursor-pointer shrink-0"
-              />
-              <div class="flex-1 min-w-0">
-                <div class="text-xs sm:text-sm font-bold text-slate-900 leading-snug">${s.name}</div>
-                <div class="text-[11px] text-slate-500 mt-0.5 leading-tight">${s.detail} · Base: ${fmtUf(s.uf)}</div>
-              </div>
-              <div class="text-right shrink-0">
-                <div class="text-xs sm:text-sm font-extrabold text-[#0b3b2d]">${fmtClp(finalClp)}</div>
-                <div class="text-[11px] font-semibold text-slate-500">${fmtUf(finalUf)}</div>
-              </div>
-            </label>
-          `;
-        }).join("");
-
-        grid.querySelectorAll("input[type='checkbox']").forEach(chk => {
-          chk.addEventListener("change", () => {
-            const id = chk.dataset.srv;
-            if (chk.checked) state.selectedServices.add(id);
-            else state.selectedServices.delete(id);
-            persistState();
-            render();
-          });
-        });
-      }
-
-      function buildQuoteText() {
-        const q = computeQuote();
-        const ivaText = state.addIvaToPublished ? "valores con IVA incluido" : "valores según tarifario final";
-        const clientLine = state.clientName.trim() ? `• *Cliente / Familia:* ${state.clientName.trim()}\n` : "";
-
-        const lines = [
-          `🌿 *COTIZACIÓN PARQUE DEL SENDERO · SAN BERNARDO*`,
-          `${clientLine}• *Producto:* ${q.prod.sector} (${q.tipo})`,
-          `• *Capacidad estimada:* ${q.capEst} fallecidos`,
-          `• *Valor UF aplicado:* $${q.uf.toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${state.ufDate})`,
-          ``
-        ];
-
-        if (state.quoteMode === "NI") {
-          lines.push(
-            `✅ *MODALIDAD: NECESIDAD INMEDIATA (NI)*`,
-            `• *Disponibilidad:* Uso inmediato desde el día 1 (sin período de carencia)`,
-            `• *Valor Producto:* ${fmtUf(q.niProdFinalUf)} (${ivaText})`,
-            `• *Servicios Asociados:* ${fmtUf(q.srvFinalUf)}`,
-            `• *TOTAL FINAL:* *${fmtClp(q.niTotalClp)}* (${fmtUf(q.niTotalUf)})`
-          );
-        } else if (state.quoteMode === "NF") {
-          lines.push(
-            `📅 *MODALIDAD: NECESIDAD FUTURA (NF)*`,
-            `• *Condición:* Período de carencia de 6 meses sin uso`,
-            `• *Descuento de carencia aplicado:* ${fmtUf(q.carenciaPubUf)}${state.addIvaToPublished ? " + IVA" : ""}`,
-            `• *Valor Producto:* ${fmtUf(q.nfProdFinalUf)} (${ivaText})`,
-            `• *Servicios Asociados:* ${fmtUf(q.srvFinalUf)}`,
-            `• *TOTAL FINAL:* *${fmtClp(q.nfTotalClp)}* (${fmtUf(q.nfTotalUf)})`,
-            `• _Nota Carencia: Si requiere uso antes de 6 meses, se debe reintegrar íntegramente el descuento de carencia._`
-          );
-        } else {
-          lines.push(
-            `1️⃣ *OPCIÓN A: NECESIDAD INMEDIATA (Uso inmediato · Sin carencia)*`,
-            `• *TOTAL FINAL NI:* *${fmtClp(q.niTotalClp)}* (${fmtUf(q.niTotalUf)})`,
-            ``,
-            `2️⃣ *OPCIÓN B: NECESIDAD FUTURA (Carencia 6 meses)*`,
-            `• *TOTAL FINAL NF:* *${fmtClp(q.nfTotalClp)}* (${fmtUf(q.nfTotalUf)})`,
-            `• _Nota NF: Sujeto a 6 meses sin uso; en uso anticipado se reintegra el descuento de carencia (${fmtUf(q.carenciaPubUf)})._`
-          );
-        }
-
-        lines.push(
-          ``,
-          `🛡️ *MANTENCIÓN MENSUAL ESTIMADA (IVA Incluido)*`,
-          `• *Cuota mensual:* *${fmtClp(q.maintMonthClp)} / mes* (${fmtUf(q.maintMonthUf)})`,
-          `• Referencia anual: ${fmtUf(q.maintNetYearUf)} netos + IVA = ${fmtUf(q.maintGrossYearUf)}/año`
-        );
-
-        if (q.chosenServicesList.length > 0) {
-          lines.push(``, `🧾 *SERVICIOS ASOCIADOS INCLUIDOS EN EL TOTAL:*`);
-          q.chosenServicesList.forEach(s => {
-            lines.push(`• ${s.name}: ${fmtClp(s.finalClp)} (${fmtUf(s.finalUf)})`);
-          });
-        }
-
-        const advisorName = state.advisorName.trim() || "Ejecutivo Comercial";
-        const advisorPhone = state.advisorPhone.trim();
-        lines.push(
-          ``,
-          `────────────────────`,
-          `👤 *Atendido por:* ${advisorName}`,
-          ...(advisorPhone ? [`📞 *Teléfono / WhatsApp:* ${advisorPhone}`] : []),
-          `🌿 *Parque del Sendero · San Bernardo*`
-        );
-
-        return lines.join("\n");
-      }
-
-      function render() {
-        const q = computeQuote();
-        renderSectors();
-
-        // Estilos botones modalidad cotización (NI / NF / BOTH)
-        const btnNI = document.getElementById("btnModeNI");
-        const btnNF = document.getElementById("btnModeNF");
-        const btnBoth = document.getElementById("btnModeBoth");
-
-        [
-          { el: btnNI, active: state.quoteMode === "NI", cls: "bg-[#0f4c3a] text-white shadow" },
-          { el: btnNF, active: state.quoteMode === "NF", cls: "bg-amber-600 text-white shadow" },
-          { el: btnBoth, active: state.quoteMode === "BOTH", cls: "bg-slate-800 text-white shadow" }
-        ].forEach(item => {
-          item.el.className = `py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition text-center ${
-            item.active ? item.cls : "text-slate-600 hover:text-slate-900"
-          }`;
-        });
-
-        // Visibilidad exclusiva de tarjetas y texto de ayuda
-        const container = document.getElementById("quoteCardsContainer");
-        const cardNI = document.getElementById("cardNI");
-        const cardNF = document.getElementById("cardNF");
-        const modeBadge = document.getElementById("modeBadge");
-        const modeHelper = document.getElementById("modeHelperText");
-        const previewModeLabel = document.getElementById("previewModeLabel");
-
-        if (state.quoteMode === "NI") {
-          container.className = "grid grid-cols-1 gap-4";
-          cardNI.style.display = "flex";
-          cardNF.style.display = "none";
-          modeBadge.textContent = "Uso inmediato · Sin carencia";
-          modeBadge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900";
-          modeHelper.innerHTML = "<strong>Necesidad Inmediata (NI):</strong> Uso inmediato sin espera de 6 meses y sin devolución de descuentos por ocupación temprana.";
-          previewModeLabel.textContent = "Enviando: Solo Necesidad Inmediata (NI)";
-        } else if (state.quoteMode === "NF") {
-          container.className = "grid grid-cols-1 gap-4";
-          cardNI.style.display = "none";
-          cardNF.style.display = "flex";
-          modeBadge.textContent = "Carencia 6 meses";
-          modeBadge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900";
-          modeHelper.innerHTML = "<strong>Necesidad Futura (NF):</strong> Requiere 6 meses sin uso; en caso de necesitarla antes, se devuelve íntegramente el descuento de carencia.";
-          previewModeLabel.textContent = "Enviando: Solo Necesidad Futura (NF)";
-        } else {
-          container.className = "grid grid-cols-1 md:grid-cols-2 gap-4";
-          cardNI.style.display = "flex";
-          cardNF.style.display = "flex";
-          modeBadge.textContent = "Vista comparativa";
-          modeBadge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-800";
-          modeHelper.innerHTML = "<strong>Comparativa NI vs NF:</strong> Muestra ambas alternativas para explicar la diferencia entre uso inmediato y carencia de 6 meses.";
-          previewModeLabel.textContent = "Enviando: Comparativa NI vs NF";
-        }
-
-        // Botones Criterio IVA
-        const btnTaxPlus = document.getElementById("btnTaxPlus");
-        const btnTaxIncl = document.getElementById("btnTaxIncluded");
-        btnTaxPlus.className = `py-2.5 px-2 rounded-lg text-xs font-bold transition text-center ${
-          state.addIvaToPublished ? "bg-[#0f4c3a] text-white shadow" : "text-slate-600 hover:text-slate-900"
-        }`;
-        btnTaxIncl.className = `py-2.5 px-2 rounded-lg text-xs font-bold transition text-center ${
-          !state.addIvaToPublished ? "bg-[#0f4c3a] text-white shadow" : "text-slate-600 hover:text-slate-900"
-        }`;
-        document.getElementById("taxHelperText").textContent = state.addIvaToPublished
-          ? 'Aplica +19% IVA a producto y servicios según nota "*afecto a IVA".'
-          : "Considera los valores publicados como precios finales (sin sumar 19% adicional).";
-
-        // Botones Sepultura / Plan
-        const btnSep = document.getElementById("btnTypeSepultura");
-        const btnPlan = document.getElementById("btnTypePlan");
-        btnSep.disabled = !q.prod.variants.Sepultura;
-        btnPlan.disabled = !q.prod.variants.Plan;
-
-        btnSep.className = `py-2.5 px-3 rounded-xl font-bold text-sm border transition ${
-          state.tipo === "Sepultura"
-            ? "bg-[#0f4c3a] text-white border-[#0f4c3a]"
-            : "bg-white text-slate-800 border-slate-300 disabled:opacity-40"
-        }`;
-        btnPlan.className = `py-2.5 px-3 rounded-xl font-bold text-sm border transition ${
-          state.tipo === "Plan"
-            ? "bg-[#0f4c3a] text-white border-[#0f4c3a]"
-            : "bg-white text-slate-800 border-slate-300 disabled:opacity-40"
-        }`;
-
-        document.getElementById("typeNote").textContent = `Capacidad del sector: ${q.variant.capDesde} a ${q.variant.capHasta} fallecidos.`;
-        document.getElementById("selectedProductTag").textContent = `${q.prod.sector} · ${state.tipo}`;
-
-        // Slider y presets
-        const isFixed = q.variant.niDesde === q.variant.niHasta && q.variant.nfDesde === q.variant.nfHasta;
-        const slider = document.getElementById("rangeSlider");
-        slider.disabled = isFixed;
-        slider.value = Math.round(state.ratio * 100);
-        document.getElementById("pctDisplay").textContent = isFixed ? "Único" : `${Math.round(state.ratio * 100)}%`;
-        document.getElementById("capDisplay").textContent = q.variant.capDesde === q.variant.capHasta
-          ? `Capacidad: ${q.variant.capDesde} fallecidos`
-          : `Capacidad est.: ${q.capEst} fallecidos (${q.variant.capDesde} a ${q.variant.capHasta})`;
-
-        document.querySelectorAll(".preset-btn").forEach(b => {
-          const rVal = Number(b.dataset.ratio);
-          b.disabled = isFixed;
-          const active = !isFixed && Math.abs(state.ratio - rVal) < 0.02;
-          b.className = `preset-btn py-2 px-2 rounded-lg text-xs font-bold border transition ${
-            active
-              ? "bg-[#0f4c3a] text-white border-[#0f4c3a]"
-              : "bg-white text-slate-700 border-slate-300 disabled:opacity-40"
-          }`;
-        });
-
-        // Valores NI
-        const baseLbl = state.addIvaToPublished ? "Neto publicado" : "Publicado final";
-        document.getElementById("niBaseLabel").textContent = baseLbl;
-        document.getElementById("nfBaseLabel").textContent = baseLbl;
-        document.getElementById("niIvaRow").style.display = state.addIvaToPublished ? "flex" : "none";
-        document.getElementById("nfIvaRow").style.display = state.addIvaToPublished ? "flex" : "none";
-
-        document.getElementById("niProdBaseUf").textContent = fmtUf(q.niPubUf);
-        document.getElementById("niProdIvaUf").textContent = fmtUf(q.niIvaUf);
-        document.getElementById("niSrvCount").textContent = q.chosenServicesList.length;
-        document.getElementById("niSrvTotalUf").textContent = fmtUf(q.srvFinalUf);
-        document.getElementById("niTotalClp").textContent = fmtClp(q.niTotalClp);
-        document.getElementById("niTotalUf").textContent = `${fmtUf(q.niTotalUf)} (${state.addIvaToPublished ? "IVA incluido" : "Tarifa final"})`;
-
-        // Valores NF
-        document.getElementById("nfProdBaseUf").textContent = fmtUf(q.nfPubUf);
-        document.getElementById("nfProdIvaUf").textContent = fmtUf(q.nfIvaUf);
-        document.getElementById("nfSrvCount").textContent = q.chosenServicesList.length;
-        document.getElementById("nfSrvTotalUf").textContent = fmtUf(q.srvFinalUf);
-        document.getElementById("nfTotalClp").textContent = fmtClp(q.nfTotalClp);
-        document.getElementById("nfTotalUf").textContent = `${fmtUf(q.nfTotalUf)} (${state.addIvaToPublished ? "IVA incluido" : "Tarifa final"})`;
-
-        const carenciaBox = document.getElementById("carenciaAlertBox");
-        if (q.carenciaPubUf > 0) {
-          carenciaBox.style.display = "block";
-          document.getElementById("carenciaAmountTag").textContent = `${fmtUf(q.carenciaFinalUf)} (${fmtClp(q.carenciaFinalClp)})`;
-        } else {
-          carenciaBox.style.display = "none";
-        }
-
-        // Mantención mensual
-        document.getElementById("maintNetYearUf").textContent = fmtUf(q.maintNetYearUf);
-        document.getElementById("maintIvaYearUf").textContent = fmtUf(q.maintIvaYearUf);
-        document.getElementById("maintGrossYearUf").textContent = fmtUf(q.maintGrossYearUf);
-        document.getElementById("maintMonthClp").textContent = `${fmtClp(q.maintMonthClp)} / mes`;
-        document.getElementById("maintMonthUf").textContent = `${fmtUf(q.maintMonthUf)} / mes (IVA incluido)`;
-
-        renderServices(q);
-
-        // Actualizar vista previa de texto
-        document.getElementById("quotePreviewText").value = buildQuoteText();
-      }
-
-      // Eventos
-      document.getElementById("btnModeNI").addEventListener("click", () => {
-        state.quoteMode = "NI";
-        persistState();
-        render();
-      });
-
-      document.getElementById("btnModeNF").addEventListener("click", () => {
-        state.quoteMode = "NF";
-        persistState();
-        render();
-      });
-
-      document.getElementById("btnModeBoth").addEventListener("click", () => {
-        state.quoteMode = "BOTH";
-        persistState();
-        render();
-      });
-
-      document.getElementById("btnTaxPlus").addEventListener("click", () => {
-        state.addIvaToPublished = true;
-        persistState();
-        render();
-      });
-
-      document.getElementById("btnTaxIncluded").addEventListener("click", () => {
-        state.addIvaToPublished = false;
-        persistState();
-        render();
-      });
-
-      document.getElementById("btnTypeSepultura").addEventListener("click", () => {
-        state.tipo = "Sepultura";
-        persistState();
-        render();
-      });
-
-      document.getElementById("btnTypePlan").addEventListener("click", () => {
-        state.tipo = "Plan";
-        persistState();
-        render();
-      });
-
-      document.querySelectorAll(".preset-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          state.ratio = Number(btn.dataset.ratio);
-          persistState();
-          render();
-        });
-      });
-
-      document.getElementById("rangeSlider").addEventListener("input", (e) => {
-        state.ratio = Number(e.target.value) / 100;
-        persistState();
-        render();
-      });
-
-      document.getElementById("ufInput").addEventListener("input", (e) => {
-        const val = Number(e.target.value);
-        if (val > 0) {
-          state.ufValue = val;
-          state.ufOnline = false;
-          state.ufDate = "Manual";
-          persistUfCache(val, "Manual");
-          updateUfUI();
-          render();
-        }
-      });
-
-      document.getElementById("btnRefreshUf").addEventListener("click", () => {
-        fetchLiveUf().then(() => showToast("UF actualizada"));
-      });
-
-      document.getElementById("btnClearServices").addEventListener("click", () => {
-        state.selectedServices.clear();
-        persistState();
-        render();
-        showToast("Servicios desmarcados");
-      });
-
-      document.getElementById("advisorName").addEventListener("input", (e) => {
-        state.advisorName = e.target.value;
-        persistState();
-        document.getElementById("quotePreviewText").value = buildQuoteText();
-      });
-
-      document.getElementById("advisorPhone").addEventListener("input", (e) => {
-        state.advisorPhone = e.target.value;
-        persistState();
-        document.getElementById("quotePreviewText").value = buildQuoteText();
-      });
-
-      document.getElementById("clientName").addEventListener("input", (e) => {
-        state.clientName = e.target.value;
-        document.getElementById("quotePreviewText").value = buildQuoteText();
-      });
-
-      // Botones de envío (WhatsApp, Correo, Copiar)
-      document.getElementById("btnSendWhatsapp").addEventListener("click", () => {
-        const text = encodeURIComponent(buildQuoteText());
-        window.open(`https://wa.me/?text=${text}`, "_blank", "noopener");
-      });
-
-      document.getElementById("btnSendEmail").addEventListener("click", () => {
-        const q = computeQuote();
-        const modeLabel = state.quoteMode === "NI"
-          ? "Necesidad Inmediata"
-          : state.quoteMode === "NF"
-            ? "Necesidad Futura"
-            : "Comparativa NI / NF";
-        const subject = encodeURIComponent(`Cotización Parque del Sendero · ${q.prod.sector} (${modeLabel})`);
-        const body = encodeURIComponent(buildQuoteText().replace(/\*/g, ""));
-        window.location.href = `mailto:?subject=${subject}&body=${body}`;
-      });
-
-      document.getElementById("btnCopyQuote").addEventListener("click", () => {
-        const ta = document.getElementById("quotePreviewText");
-        ta.select();
-        ta.setSelectionRange(0, 99999);
-        try {
-          document.execCommand("copy");
-          showToast("✅ Cotización copiada al portapapeles");
-        } catch (err) {
-          showToast("Selecciona el texto y cópialo manualmente");
-        }
-      });
-
-      // Inicialización
-      loadSavedState();
-      document.getElementById("advisorName").value = state.advisorName;
-      document.getElementById("advisorPhone").value = state.advisorPhone;
-      updateUfUI();
+</header>
+
+<main class="wrap">
+  <!-- COLUMNA IZQUIERDA: CONFIGURACIÓN DE COTIZACIÓN -->
+  <section class="card">
+    <h2>1. Selección de Producto y Modalidad</h2>
+
+    <div class="field">
+      <label>Modalidad a mostrar y enviar al cliente</label>
+      <div class="seg" id="modeSeg">
+        <button type="button" data-mode="NI" class="active">⚡ Solo NI (Inmediata)</button>
+        <button type="button" data-mode="NF">📅 Solo NF (Futura)</button>
+        <button type="button" data-mode="BOTH">⚖️ Comparar NI vs NF</button>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="field">
+        <label for="selLinea">Línea / Sector del Parque</label>
+        <select id="selLinea"></select>
+      </div>
+      <div class="field">
+        <label for="selTipo">Tipo de Producto</label>
+        <select id="selTipo"></select>
+      </div>
+    </div>
+
+    <div class="range-box">
+      <div class="range-top">
+        <span>Capacidad / Tamaño en el tramo:</span>
+        <strong id="capLabel">—</strong>
+      </div>
+      <div class="preset-btns">
+        <button type="button" data-pct="0" class="active">Desde (Mínimo)</button>
+        <button type="button" data-pct="0.5">Intermedio</button>
+        <button type="button" data-pct="1">Hasta (Máximo)</button>
+      </div>
+      <input type="range" id="sizeSlider" min="0" max="100" value="0">
+    </div>
+
+    <div class="grid2">
+      <div class="field">
+        <label for="selIvaMode">Tratamiento IVA Producto y Servicios (*)</label>
+        <select id="selIvaMode">
+          <option value="ADD_IVA">Valor publicado + 19% IVA (Afecto a IVA)</option>
+          <option value="INCLUDED">Valor publicado = Total final (IVA incl.)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="selMantTramo">Tramo Mantención Anual (Neta + IVA)</label>
+        <select id="selMantTramo">
+          <option value="AUTO">Automático según tamaño elegido</option>
+          <option value="MIN">Tramo Desde (Mínimo)</option>
+          <option value="MAX">Tramo Hasta (Máximo)</option>
+        </select>
+      </div>
+    </div>
+
+    <h2 style="margin-top:16px">2. Servicios Asociados Opcionales</h2>
+    <div class="srv-list" id="srvList"></div>
+
+    <h2 style="margin-top:16px">3. Firma del Asesor (se guarda en este equipo)</h2>
+    <div class="grid2">
+      <div class="field" style="margin-bottom:0">
+        <label for="advName">Nombre del Asesor</label>
+        <input type="text" id="advName" placeholder="Ej: Marcelo Pérez Fuentes">
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label for="advPhone">Teléfono / WhatsApp</label>
+        <input type="tel" id="advPhone" placeholder="Ej: +56 9 5713 6868">
+      </div>
+    </div>
+  </section>
+
+  <!-- COLUMNA DERECHA: RESULTADO Y ENVÍO -->
+  <section class="card">
+    <h2>Resumen Ejecutivo para el Cliente</h2>
+    <div id="resultArea"></div>
+
+    <div class="field" style="margin-top:12px">
+      <label for="quotePreview">Vista previa del mensaje a enviar (editable antes de enviar)</label>
+      <textarea id="quotePreview" rows="10"></textarea>
+    </div>
+
+    <div class="actions">
+      <a class="btn btn-wa" id="btnSendWa" target="_blank" rel="noopener">📲 Enviar WhatsApp</a>
+      <a class="btn btn-mail" id="btnSendMail">✉️ Enviar Correo</a>
+      <button type="button" class="btn btn-copy" id="btnCopy">📋 Copiar Texto</button>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CATALOGO = [
+  { linea: 'Parque del Sendero', tipo: 'Sepultura', capMin: 2, capMax: 10, niMin: 84, niMax: 342, nfMin: 74, nfMax: 312, carMin: 10, carMax: 30, mantMin: 2.7, mantMax: 5.4 },
+  { linea: 'Parque del Sendero', tipo: 'Plan',      capMin: 2, capMax: 18, niMin: 94, niMax: 456, nfMin: 84, nfMax: 420, carMin: 10, carMax: 36, mantMin: 2.7, mantMax: 5.4 },
+
+  { linea: 'Nueva Jerusalén',    tipo: 'Sepultura', capMin: 2, capMax: 10, niMin: 84, niMax: 342, nfMin: 74, nfMax: 312, carMin: 10, carMax: 30, mantMin: 2.7, mantMax: 5.4 },
+  { linea: 'Nueva Jerusalén',    tipo: 'Plan',      capMin: 2, capMax: 18, niMin: 94, niMax: 456, nfMin: 84, nfMax: 420, carMin: 10, carMax: 36, mantMin: 2.7, mantMax: 5.4 },
+
+  { linea: 'Nuestra Familia',    tipo: 'Sepultura', capMin: 2, capMax: 10, niMin: 84, niMax: 342, nfMin: 74, nfMax: 312, carMin: 10, carMax: 30, mantMin: 2.7, mantMax: 5.4 },
+  { linea: 'Nuestra Familia',    tipo: 'Plan',      capMin: 2, capMax: 18, niMin: 94, niMax: 456, nfMin: 84, nfMax: 420, carMin: 10, carMax: 36, mantMin: 2.7, mantMax: 5.4 },
+
+  { linea: 'Memorias Familiares',tipo: 'Sepultura', capMin: 3, capMax: 10, niMin: 175, niMax: 411, nfMin: 160, nfMax: 381, carMin: 15, carMax: 30, mantMin: 2.7, mantMax: 5.4 },
+  { linea: 'Memorias Familiares',tipo: 'Plan',      capMin: 2, capMax: 9,  niMin: 179, niMax: 354, nfMin: 143, nfMax: 318, carMin: 36, carMax: 36, mantMin: 2.7, mantMax: 5.4 },
+
+  { linea: 'Tradición Familiar', tipo: 'Sepultura', capMin: 3, capMax: 10, niMin: 159, niMax: 479, nfMin: 144, nfMax: 449, carMin: 15, carMax: 30, mantMin: 2.7, mantMax: 5.4 },
+  { linea: 'Tradición Familiar', tipo: 'Plan',      capMin: 2, capMax: 18, niMin: 193, niMax: 568, nfMin: 157, nfMax: 532, carMin: 36, carMax: 36, mantMin: 2.7, mantMax: 5.4 },
+
+  { linea: 'Jardín Mausoleo',    tipo: 'Sepultura', capMin: 3, capMax: 10, niMin: 305, niMax: 585, nfMin: 305, nfMax: 555, carMin: 0,  carMax: 30, mantMin: 2.7, mantMax: 5.4 },
+  { linea: 'Jardín Mausoleo',    tipo: 'Plan',      capMin: 2, capMax: 9,  niMin: 340, niMax: 438, nfMin: 340, nfMax: 438, carMin: 0,  carMax: 0,  mantMin: 2.7, mantMax: 5.4 },
+
+  { linea: 'Jardín Monumento',   tipo: 'Sepultura', capMin: 3, capMax: 4,  niMin: 305, niMax: 305, nfMin: 305, nfMax: 305, carMin: 0,  carMax: 0,  mantMin: 2.7, mantMax: 5.4 },
+  { linea: 'Jardín Monumento',   tipo: 'Plan',      capMin: 4, capMax: 7,  niMin: 385, niMax: 385, nfMin: 380, nfMax: 380, carMin: 0,  carMax: 0,  mantMin: 2.7, mantMax: 5.4 },
+
+  { linea: 'Jardines',           tipo: 'Plan',      capMin: 8, capMax: 14, niMin: 663, niMax: 1123,nfMin: 663, nfMax: 1123,carMin: 0,  carMax: 0,  mantMin: 6.9, mantMax: 6.9 }
+];
+
+const SERVICIOS = [
+  { id: 'sepultacion', name: 'Servicio de Sepultación', det: 'Servicio estándar de sepultación', uf: 15.47 },
+  { id: 'red_ap', name: 'Reducción · Apertura de Sepultura', det: 'No incluye urna de reducción (**)', uf: 9.52 },
+  { id: 'red_proc', name: 'Reducción · Proceso de Reducción', det: 'No incluye urna de reducción (**)', uf: 8.33 },
+  { id: 'exhumacion', name: 'Servicio de Exhumación', det: 'Gestión de exhumación', uf: 7.14 },
+  { id: 'tras_ext', name: 'Servicio de Traslado Externo', det: 'Traslado desde/hacia otro recinto', uf: 10.71 },
+  { id: 'tras_int', name: 'Servicio de Traslado Interno', det: 'Traslado dentro del mismo parque', uf: 14.28 },
+  { id: 'deposito', name: 'Depósito Transitorio de Restos', det: 'Custodia temporal', uf: 1.79 },
+  { id: 'lapida_sb', name: 'Grabado de Lápida (San Bernardo / RM / Regiones)', det: 'Arica, Iquique, V. Alemana, Quilpué, Valpo, S. Antonio, Maipú, San Bernardo, Rancagua, Concepción', uf: 0.60 },
+  { id: 'lapida_tem', name: 'Grabado de Lápida (Temuco)', det: 'Tarifa especial parque Temuco', uf: 1.31 }
+];
+
+const state = {
+  mode: 'NI',
+  linea: 'Parque del Sendero',
+  tipo: 'Sepultura',
+  ratio: 0,
+  ivaMode: 'ADD_IVA',
+  mantTramo: 'AUTO',
+  selectedSrvs: new Set(),
+  uf: Number(localStorage.getItem('sendero_uf_val')) || 39650,
+  ufSource: localStorage.getItem('sendero_uf_source') || 'auto'
+};
+
+const $ = id => document.getElementById(id);
+const fmtUF = n => new Intl.NumberFormat('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n) || 0) + ' UF';
+const fmtCLP = n => '$' + new Intl.NumberFormat('es-CL', { maximumFractionDigits: 0 }).format(Math.round(Number(n) || 0));
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.style.display = 'none', 2600);
+}
+
+async function fetchUfOnline(forceAuto = false) {
+  if (!forceAuto && state.ufSource === 'manual') {
+    $('ufInput').value = String(state.uf);
+    $('ufStatus').textContent = 'UF Manual (fija)';
+    $('ufStatus').className = 'uf-badge offline';
+    render();
+    return;
+  }
+  $('ufStatus').textContent = 'Actualizando UF…';
+  $('ufStatus').className = 'uf-badge';
+  try {
+    const res = await fetch('https://mindicador.cl/api/uf', { cache: 'no-store' });
+    if (!res.ok) throw new Error('Sin respuesta');
+    const data = await res.json();
+    const valor = Number(data?.serie?.[0]?.valor);
+    const fecha = String(data?.serie?.[0]?.fecha || '').slice(0, 10);
+    if (!valor || !isFinite(valor)) throw new Error('Valor inválido');
+    state.uf = valor;
+    state.ufSource = 'auto';
+    $('ufInput').value = String(valor);
+    localStorage.setItem('sendero_uf_val', String(valor));
+    localStorage.setItem('sendero_uf_date', fecha);
+    localStorage.setItem('sendero_uf_source', 'auto');
+    $('ufStatus').textContent = 'UF Online · ' + fecha;
+    render();
+  } catch (e) {
+    const savedDate = localStorage.getItem('sendero_uf_date') || 'manual';
+    $('ufInput').value = String(state.uf);
+    $('ufStatus').textContent = 'Modo Offline (' + savedDate + ')';
+    $('ufStatus').className = 'uf-badge offline';
+    render();
+  }
+}
+
+function initSelectors() {
+  const lineas = [...new Set(CATALOGO.map(x => x.linea))];
+  $('selLinea').innerHTML = lineas.map(l => `<option value="${l}">${l}</option>`).join('');
+  $('selLinea').value = state.linea;
+  updateTipos();
+
+  $('srvList').innerHTML = SERVICIOS.map(s => `
+    <label class="srv-item">
+      <div class="srv-left">
+        <input type="checkbox" data-srv="${s.id}">
+        <div>
+          <div class="srv-name">${s.name}</div>
+          <div class="srv-det">${s.det}</div>
+        </div>
+      </div>
+      <div class="srv-price">${fmtUF(s.uf)}<br><small style="color:var(--text-dim);font-weight:500">+ IVA</small></div>
+    </label>
+  `).join('');
+
+  $('srvList').querySelectorAll('input[data-srv]').forEach(chk => {
+    chk.addEventListener('change', () => {
+      if (chk.checked) state.selectedSrvs.add(chk.dataset.srv);
+      else state.selectedSrvs.delete(chk.dataset.srv);
       render();
-      fetchLiveUf();
-    })();
-  </script>
+    });
+  });
+
+  $('advName').value = localStorage.getItem('sendero_adv_name') || '';
+  $('advPhone').value = localStorage.getItem('sendero_adv_phone') || '';
+}
+
+function updateTipos() {
+  const tipos = CATALOGO.filter(x => x.linea === state.linea).map(x => x.tipo);
+  $('selTipo').innerHTML = tipos.map(t => `<option value="${t}">${t}</option>`).join('');
+  if (!tipos.includes(state.tipo)) state.tipo = tipos[0];
+  $('selTipo').value = state.tipo;
+}
+
+function interp(min, max, r) {
+  return min + (max - min) * r;
+}
+
+function applyIva(ufNeto) {
+  return state.ivaMode === 'ADD_IVA' ? ufNeto * 1.19 : ufNeto;
+}
+
+function render() {
+  const item = CATALOGO.find(x => x.linea === state.linea && x.tipo === state.tipo) || CATALOGO[0];
+  const r = state.ratio;
+
+  const capEst = Math.round(interp(item.capMin, item.capMax, r));
+  $('capLabel').textContent = item.capMin === item.capMax
+    ? `${item.capMin} fallecidos (capacidad única)`
+    : `${capEst} fallecidos (rango ${item.capMin} a ${item.capMax})`;
+
+  const niPub = interp(item.niMin, item.niMax, r);
+  const nfPub = interp(item.nfMin, item.nfMax, r);
+  const carenciaPub = interp(item.carMin, item.carMax, r);
+
+  const niProdFinal = applyIva(niPub);
+  const nfProdFinal = applyIva(nfPub);
+
+  let srvPubTotal = 0;
+  const chosenSrvs = SERVICIOS.filter(s => state.selectedSrvs.has(s.id));
+  chosenSrvs.forEach(s => srvPubTotal += s.uf);
+  const srvFinalTotal = applyIva(srvPubTotal);
+
+  const totalNiUF = niProdFinal + srvFinalTotal;
+  const totalNfUF = nfProdFinal + srvFinalTotal;
+  const ahorroNfUF = Math.max(totalNiUF - totalNfUF, 0);
+
+  let mantAnualNeta = interp(item.mantMin, item.mantMax, r);
+  if (state.mantTramo === 'MIN') mantAnualNeta = item.mantMin;
+  if (state.mantTramo === 'MAX') mantAnualNeta = item.mantMax;
+  const mantAnualConIva = mantAnualNeta * 1.19;
+  const mantMensualUF = mantAnualConIva / 12;
+  const mantMensualCLP = mantMensualUF * state.uf;
+
+  const ivaTxt = state.ivaMode === 'ADD_IVA' ? 'IVA 19% incluido en total' : 'Valor publicado directo';
+
+  let html = '';
+
+  if (state.mode === 'NI') {
+    html += `
+      <div class="kpi-hero">
+        <span class="kpi-tag">⚡ Necesidad Inmediata · Uso Inmediato sin carencia</span>
+        <div class="kpi-main">${fmtUF(totalNiUF)}</div>
+        <div class="kpi-sub">Total referencial en pesos hoy: <strong style="color:#fff">${fmtCLP(totalNiUF * state.uf)}</strong> (${ivaTxt})</div>
+        <div class="breakdown">
+          <div class="b-row"><span>Producto (${item.linea} · ${item.tipo} · ${capEst} cap.):</span><strong>${fmtUF(niProdFinal)} (${fmtCLP(niProdFinal * state.uf)})</strong></div>
+          <div class="b-row"><span>Servicios asociados (${chosenSrvs.length}):</span><strong>${fmtUF(srvFinalTotal)} (${fmtCLP(srvFinalTotal * state.uf)})</strong></div>
+          <div class="b-row"><span>Disponibilidad de uso:</span><strong style="color:#6ee7b7">Inmediata (sin restitución de descuento)</strong></div>
+        </div>
+      </div>
+    `;
+  } else if (state.mode === 'NF') {
+    html += `
+      <div class="kpi-hero" style="border-color:rgba(56,189,248,.5)">
+        <span class="kpi-tag nf">📅 Necesidad Futura · Con Descuento de Carencia</span>
+        <div class="kpi-main">${fmtUF(totalNfUF)}</div>
+        <div class="kpi-sub">Total referencial en pesos hoy: <strong style="color:#fff">${fmtCLP(totalNfUF * state.uf)}</strong> (${ivaTxt})</div>
+        <div class="breakdown">
+          <div class="b-row"><span>Producto (${item.linea} · ${item.tipo} · ${capEst} cap.):</span><strong>${fmtUF(nfProdFinal)} (${fmtCLP(nfProdFinal * state.uf)})</strong></div>
+          <div class="b-row"><span>Descuento de carencia aplicado:</span><strong style="color:#7dd3fc">${fmtUF(carenciaPub)} (${fmtCLP(carenciaPub * state.uf)})</strong></div>
+          <div class="b-row"><span>Servicios asociados (${chosenSrvs.length}):</span><strong>${fmtUF(srvFinalTotal)} (${fmtCLP(srvFinalTotal * state.uf)})</strong></div>
+        </div>
+      </div>
+      ${carenciaPub > 0 ? `<div class="alert-carencia">⚠️ <strong>Condición Período de Carencia (6 meses):</strong> Si el titular requiere utilizar el producto antes de cumplirse los 6 meses desde la compra, deberá devolver íntegramente el Descuento de Carencia de <strong>${fmtUF(carenciaPub)}</strong> (${fmtCLP(carenciaPub * state.uf)}).</div>` : ''}
+    `;
+  } else {
+    html += `
+      <div class="compare-grid">
+        <div class="cmp-card ni">
+          <h3>⚡ Necesidad Inmediata (NI)</h3>
+          <div class="cmp-val">${fmtUF(totalNiUF)}</div>
+          <div class="cmp-clp">${fmtCLP(totalNiUF * state.uf)} (${ivaTxt})</div>
+          <div class="cmp-note">✅ <strong>Uso inmediato:</strong> Sin espera de 6 meses y sin riesgo de tener que devolver descuento si se ocupa hoy o en pocos días.</div>
+        </div>
+        <div class="cmp-card nf">
+          <h3>📅 Necesidad Futura (NF)</h3>
+          <div class="cmp-val">${fmtUF(totalNfUF)}</div>
+          <div class="cmp-clp">${fmtCLP(totalNfUF * state.uf)} (${ivaTxt})</div>
+          <div class="cmp-note">💰 Ahorro inicial de <strong>${fmtUF(ahorroNfUF)}</strong> (${fmtCLP(ahorroNfUF * state.uf)}), sujeto a <strong>carencia de 6 meses</strong>.</div>
+        </div>
+      </div>
+      ${carenciaPub > 0 ? `<div class="alert-carencia">⚠️ <strong>Importante sobre Carencia:</strong> En Necesidad Futura, si ocurre un fallecimiento dentro de los primeros 6 meses, se exige restituir el descuento de <strong>${fmtUF(carenciaPub)}</strong> (${fmtCLP(carenciaPub * state.uf)}).</div>` : ''}
+    `;
+  }
+
+  html += `
+    <div class="maint-card">
+      <div>
+        <div style="font-size:12px;color:var(--text-dim);font-weight:600">Mantención Mensual Estimada (IVA incluido)</div>
+        <div style="font-size:11.5px;color:var(--text-dim)">Base anual neta: ${fmtUF(mantAnualNeta)} + IVA = ${fmtUF(mantAnualConIva)}/año</div>
+      </div>
+      <div style="text-align:right">
+        <strong style="font-size:18px;color:#6ee7b7">${fmtUF(mantMensualUF)} / mes</strong>
+        <div style="font-size:12.5px;color:#fff;font-weight:700">${fmtCLP(mantMensualCLP)} / mes</div>
+      </div>
+    </div>
+  `;
+
+  $('resultArea').innerHTML = html;
+
+  // Armar texto limpio de cotización según el modo elegido
+  const advName = $('advName').value.trim();
+  const advPhone = $('advPhone').value.trim();
+  const lines = [
+    `🌿 *COTIZACIÓN PARQUE DEL SENDERO · SAN BERNARDO*`,
+    `• *Producto:* ${item.linea} — ${item.tipo}`,
+    `• *Capacidad referencial:* ${capEst} fallecidos`,
+    `• *Valor UF considerado:* ${fmtCLP(state.uf)}`,
+    ``
+  ];
+
+  if (state.mode === 'NI') {
+    lines.push(`⚡ *MODALIDAD: NECESIDAD INMEDIATA (Uso inmediato sin carencia)*`);
+    lines.push(`• Valor Producto: ${fmtUF(niProdFinal)} (${fmtCLP(niProdFinal * state.uf)})`);
+    if (chosenSrvs.length) {
+      lines.push(`• Servicios Asociados incluidos:`);
+      chosenSrvs.forEach(s => {
+        const sVal = applyIva(s.uf);
+        lines.push(`   - ${s.name}: ${fmtUF(sVal)} (${fmtCLP(sVal * state.uf)})`);
+      });
+    }
+    lines.push(`• *TOTAL COTIZACIÓN (NI): ${fmtUF(totalNiUF)} (${fmtCLP(totalNiUF * state.uf)})*`);
+  } else if (state.mode === 'NF') {
+    lines.push(`📅 *MODALIDAD: NECESIDAD FUTURA (Con período de carencia de 6 meses)*`);
+    lines.push(`• Valor Producto: ${fmtUF(nfProdFinal)} (${fmtCLP(nfProdFinal * state.uf)})`);
+    if (carenciaPub > 0) {
+      lines.push(`• Descuento de Carencia aplicado: ${fmtUF(carenciaPub)} (${fmtCLP(carenciaPub * state.uf)})`);
+    }
+    if (chosenSrvs.length) {
+      lines.push(`• Servicios Asociados incluidos:`);
+      chosenSrvs.forEach(s => {
+        const sVal = applyIva(s.uf);
+        lines.push(`   - ${s.name}: ${fmtUF(sVal)} (${fmtCLP(sVal * state.uf)})`);
+      });
+    }
+    lines.push(`• *TOTAL COTIZACIÓN (NF): ${fmtUF(totalNfUF)} (${fmtCLP(totalNfUF * state.uf)})*`);
+    if (carenciaPub > 0) {
+      lines.push(`_Nota: En Necesidad Futura rige un período de carencia de 6 meses; de requerir uso antes de ese plazo, se debe restituir el descuento de ${fmtUF(carenciaPub)}._`);
+    }
+  } else {
+    lines.push(`⚖️ *COMPARATIVA DE MODALIDADES*`);
+    lines.push(`1️⃣ *Necesidad Inmediata (Uso inmediato sin carencia):* ${fmtUF(totalNiUF)} (${fmtCLP(totalNiUF * state.uf)})`);
+    lines.push(`2️⃣ *Necesidad Futura (Carencia 6 meses):* ${fmtUF(totalNfUF)} (${fmtCLP(totalNfUF * state.uf)})`);
+    if (chosenSrvs.length) {
+      lines.push(`• Servicios incluidos en ambos totales: ${chosenSrvs.map(s => s.name).join(', ')}`);
+    }
+  }
+
+  lines.push(``);
+  lines.push(`🛠️ *Mantención Mensual (IVA incl.):* ${fmtUF(mantMensualUF)}/mes (${fmtCLP(mantMensualCLP)}/mes)`);
+  lines.push(`_Valores referenciales sujetos a stock y condiciones vigentes de Parque del Sendero._`);
+
+  if (advName || advPhone) {
+    lines.push(``);
+    lines.push(`👤 *Atendido por:* ${advName || 'Asesor Comercial'}`);
+    if (advPhone) lines.push(`📞 *Contacto / WhatsApp:* ${advPhone}`);
+  }
+
+  const finalTxt = lines.join('\n');
+  $('quotePreview').value = finalTxt;
+  updateShareLinks();
+}
+
+function updateShareLinks() {
+  const txt = $('quotePreview').value;
+  $('btnSendWa').href = 'https://api.whatsapp.com/send?text=' + encodeURIComponent(txt);
+  const subject = encodeURIComponent('Cotización Parque del Sendero · San Bernardo');
+  const body = encodeURIComponent(txt.replace(/\*/g, ''));
+  $('btnSendMail').href = `mailto:?subject=${subject}&body=${body}`;
+}
+
+// Eventos
+document.querySelectorAll('#modeSeg button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#modeSeg button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.mode = btn.dataset.mode;
+    render();
+  });
+});
+
+$('selLinea').addEventListener('change', e => {
+  state.linea = e.target.value;
+  updateTipos();
+  render();
+});
+
+$('selTipo').addEventListener('change', e => {
+  state.tipo = e.target.value;
+  render();
+});
+
+$('sizeSlider').addEventListener('input', e => {
+  state.ratio = Number(e.target.value) / 100;
+  document.querySelectorAll('.preset-btns button').forEach(b => b.classList.remove('active'));
+  render();
+});
+
+document.querySelectorAll('.preset-btns button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.preset-btns button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.ratio = Number(btn.dataset.pct);
+    $('sizeSlider').value = Math.round(state.ratio * 100);
+    render();
+  });
+});
+
+$('selIvaMode').addEventListener('change', e => { state.ivaMode = e.target.value; render(); });
+$('selMantTramo').addEventListener('change', e => { state.mantTramo = e.target.value; render(); });
+
+function parseUfManual(raw) {
+  let s = String(raw || '').trim().replace(/\s+/g, '').replace(/\$/g, '');
+  if (!s) return NaN;
+  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) {
+    s = s.replace(/\./g, '').replace(',', '.');
+  } else if (/^-?\d+(,\d+)$/.test(s)) {
+    s = s.replace(',', '.');
+  } else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) {
+    s = s.replace(/,/g, '');
+  } else {
+    s = s.replace(',', '.');
+  }
+  const n = Number(s);
+  return (isFinite(n) && n > 0) ? n : NaN;
+}
+
+function applyManualUf(raw, finalize) {
+  const v = parseUfManual(raw);
+  if (isNaN(v)) {
+    if (finalize) {
+      $('ufInput').value = String(state.uf);
+    }
+    return;
+  }
+  state.uf = v;
+  state.ufSource = 'manual';
+  localStorage.setItem('sendero_uf_val', String(v));
+  localStorage.setItem('sendero_uf_date', 'manual');
+  localStorage.setItem('sendero_uf_source', 'manual');
+  $('ufStatus').textContent = 'UF Manual (fija)';
+  $('ufStatus').className = 'uf-badge offline';
+  render();
+}
+
+$('ufInput').addEventListener('input', e => {
+  applyManualUf(e.target.value, false);
+});
+
+$('ufInput').addEventListener('change', e => {
+  applyManualUf(e.target.value, true);
+});
+
+$('ufInput').addEventListener('blur', e => {
+  applyManualUf(e.target.value, true);
+});
+
+$('btnFetchUf').addEventListener('click', () => fetchUfOnline(true));
+
+$('advName').addEventListener('input', e => {
+  localStorage.setItem('sendero_adv_name', e.target.value);
+  render();
+});
+$('advPhone').addEventListener('input', e => {
+  localStorage.setItem('sendero_adv_phone', e.target.value);
+  render();
+});
+
+$('quotePreview').addEventListener('input', updateShareLinks);
+
+$('btnCopy').addEventListener('click', async () => {
+  const ta = $('quotePreview');
+  try {
+    await navigator.clipboard.writeText(ta.value);
+    toast('Cotización copiada al portapapeles');
+  } catch (e) {
+    ta.select();
+    document.execCommand('copy');
+    toast('Cotización copiada');
+  }
+});
+
+initSelectors();
+$('ufInput').value = String(state.uf);
+fetchUfOnline(false);
+</script>
 </body>
 </html>
