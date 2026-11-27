@@ -18,11 +18,28 @@
     input[type="range"] {
       accent-color: #0f4c3a;
     }
-    /* Evitar zoom en inputs iOS */
+    /* Evitar zoom en inputs iOS y mantener limpio el campo UF */
     @media screen and (max-width: 768px) {
       input, select, textarea {
         font-size: 16px !important;
       }
+    }
+    #ufInput::-webkit-outer-spin-button,
+    #ufInput::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    #ufInput[type=number],
+    #cuotasInput[type=number],
+    #piePctInput[type=number] {
+      -moz-appearance: textfield;
+    }
+    #cuotasInput::-webkit-outer-spin-button,
+    #cuotasInput::-webkit-inner-spin-button,
+    #piePctInput::-webkit-outer-spin-button,
+    #piePctInput::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
     }
   </style>
 </head>
@@ -55,10 +72,10 @@
           <div class="flex items-center bg-white text-slate-900 rounded-lg px-2 py-1 shadow-inner">
             <span class="text-xs font-extrabold text-[#0b3b2d] mr-1">UF $</span>
             <input
-              type="number"
+              type="text"
               id="ufInput"
-              step="0.01"
-              min="1000"
+              inputmode="decimal"
+              autocomplete="off"
               aria-label="Valor UF del día"
               class="w-24 font-bold text-sm bg-transparent outline-none text-right"
             />
@@ -231,6 +248,9 @@
           <div id="niTotalUf" class="text-sm font-bold text-slate-700">
             0,00 UF (IVA incluido)
           </div>
+          <div id="niCuotaLine" class="mt-2 pt-2 border-t border-emerald-200/80 text-xs sm:text-sm font-extrabold text-[#0b3b2d]">
+            En 24 cuotas: $0 / mes (0,00 UF)
+          </div>
         </div>
       </article>
 
@@ -286,8 +306,99 @@
           <div id="nfTotalUf" class="text-sm font-bold text-slate-700">
             0,00 UF (IVA incluido)
           </div>
+          <div id="nfCuotaLine" class="mt-2 pt-2 border-t border-amber-200/80 text-xs sm:text-sm font-extrabold text-amber-950">
+            En 24 cuotas: $0 / mes (0,00 UF)
+          </div>
         </div>
       </article>
+    </section>
+
+    <!-- SIMULADOR DE CUOTAS (1 A 120 CUOTAS · NÚMERO LIBRE) -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold text-[#0b3b2d]">
+            Simulador de Cuotas del Producto + Servicios (1 a 120 Cuotas)
+          </h2>
+          <p class="text-xs text-slate-500">
+            Escribe cualquier cantidad de 1 a 120 (ej. 20, 22, 36, 60) o ajusta el pie. Se actualiza al marcar o desmarcar servicios.
+          </p>
+        </div>
+        <span id="cuotasBadge" class="text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-100 text-emerald-950">
+          24 cuotas · 0% pie
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+        <!-- Número de cuotas (1 a 120) -->
+        <div class="md:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="cuotasInput" class="text-xs font-bold uppercase tracking-wider text-slate-700">
+              N° de Cuotas (1 – 120)
+            </label>
+            <div class="flex items-center bg-white border-2 border-[#0f4c3a] rounded-lg px-2.5 py-1">
+              <input
+                type="number"
+                id="cuotasInput"
+                min="1"
+                max="120"
+                step="1"
+                inputmode="numeric"
+                class="w-16 font-extrabold text-base text-[#0b3b2d] bg-transparent outline-none text-center"
+              />
+              <span class="text-xs font-bold text-slate-500 ml-1">cuotas</span>
+            </div>
+          </div>
+
+          <input type="range" id="cuotasSlider" min="1" max="120" value="24" class="w-full h-2 cursor-pointer" />
+
+          <div class="grid grid-cols-5 gap-1.5">
+            <button type="button" data-cuotas="12" class="cuota-preset py-1.5 rounded-lg text-xs font-bold border transition">12</button>
+            <button type="button" data-cuotas="24" class="cuota-preset py-1.5 rounded-lg text-xs font-bold border transition">24</button>
+            <button type="button" data-cuotas="36" class="cuota-preset py-1.5 rounded-lg text-xs font-bold border transition">36</button>
+            <button type="button" data-cuotas="60" class="cuota-preset py-1.5 rounded-lg text-xs font-bold border transition">60</button>
+            <button type="button" data-cuotas="120" class="cuota-preset py-1.5 rounded-lg text-xs font-bold border transition">120</button>
+          </div>
+        </div>
+
+        <!-- Pie inicial opcional (%) -->
+        <div class="md:col-span-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+          <label for="piePctInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700">
+            Pie Inicial (%)
+          </label>
+          <div class="flex items-center bg-white border border-slate-300 rounded-lg px-2.5 py-1.5">
+            <input
+              type="number"
+              id="piePctInput"
+              min="0"
+              max="95"
+              step="1"
+              inputmode="numeric"
+              class="w-full font-extrabold text-base text-slate-900 bg-transparent outline-none text-right"
+            />
+            <span class="text-xs font-bold text-slate-500 ml-1.5">%</span>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-tight">
+            0% divide el total directo entre las cuotas elegidas.
+          </p>
+        </div>
+
+        <!-- Resultado Cuota Calculada -->
+        <div id="cuotaResultBox" class="md:col-span-4 bg-emerald-50 border-2 border-[#0f4c3a] rounded-xl p-3.5 space-y-1">
+          <div id="cuotaBoxTitle" class="text-[11px] font-extrabold uppercase tracking-wider text-[#0b3b2d]">
+            Valor Cuota Estimada (NI)
+          </div>
+          <div id="cuotaMainClp" class="text-2xl sm:text-3xl font-extrabold text-[#0b3b2d] tracking-tight">
+            $0 / mes
+          </div>
+          <div id="cuotaMainUf" class="text-xs font-bold text-slate-700">
+            0,00 UF por cuota
+          </div>
+          <div id="cuotaPieInfo" class="text-[11px] text-slate-600 pt-0.5">
+            Sin pie · Financiamiento directo en 24 cuotas
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- MANTENCIÓN ANUAL Y CUOTA MENSUAL ESTIMADA -->
@@ -461,7 +572,6 @@
     (function () {
       "use strict";
 
-      // 1. TABLA OFICIAL PRODUCTOS SAN BERNARDO (VIGENCIA OCTUBRE 2025)
       const PRODUCTS_DB = [
         {
           id: "sendero",
@@ -529,7 +639,6 @@
         }
       ];
 
-      // 2. TABLA OFICIAL SERVICIOS ASOCIADOS A SEPULTURAS (VIGENCIA OCTUBRE 2025)
       const SERVICES_DB = [
         { id: "sepultacion",    name: "Servicio de Sepultación",                 detail: "Inhumación en sepultura",                       uf: 15.47, defaultChecked: false },
         { id: "red_apertura",   name: "Servicio de Reducción · Apertura",        detail: "Apertura de Sepultura (**no incl. urna)",       uf: 9.52,  defaultChecked: false },
@@ -538,35 +647,38 @@
         { id: "traslado_ext",   name: "Servicio de Traslado Externo",            detail: "Desde otro cementerio o recinto",               uf: 10.71, defaultChecked: false },
         { id: "traslado_int",   name: "Servicio de Traslado Interno",            detail: "Dentro del mismo parque",                       uf: 14.28, defaultChecked: false },
         { id: "deposito_trans", name: "Depósito transitorio de restos",          detail: "Resguardo temporal",                            uf: 1.79,  defaultChecked: false },
-        { id: "grabado_sb",     name: "Grabado de lápidas (San Bernardo/Otras)", detail: "Arica, Iquique, V. Alemana, Quilpué, Valpo., S. Antonio, Maipú, S. Bernardo, Rancagua, Concepción", uf: 0.60, defaultChecked: true },
+        { id: "grabado_sb",     name: "Grabado de lápidas (San Bernardo/Otras)", detail: "Arica, Iquique, V. Alemana, Quilpué, Valpo., S. Antonio, Maipú, S. Bernardo, Rancagua, Concepción", uf: 0.60, defaultChecked: false },
         { id: "grabado_temuco", name: "Grabado de lápidas (Temuco)",             detail: "Tarifa exclusiva Temuco",                       uf: 1.31,  defaultChecked: false }
       ];
 
       const STORAGE_KEY = "sendero_cotizador_v2";
       const UF_CACHE_KEY = "sendero_uf_cache_v2";
 
-      // Estado inicial con NI como modalidad principal por defecto
       let state = {
         sectorId: "sendero",
         tipo: "Sepultura",
         ratio: 0,
-        quoteMode: "NI", // "NI" | "NF" | "BOTH"
+        quoteMode: "NI",
         addIvaToPublished: true,
         ufValue: 38450,
         ufDate: "Referencial",
         ufOnline: false,
+        ufManualLocked: false,
         advisorName: "Marcelo Pérez",
         advisorPhone: "",
         clientName: "",
+        cuotas: 24,
+        piePct: 0,
         selectedServices: new Set(SERVICES_DB.filter(s => s.defaultChecked).map(s => s.id))
       };
 
       function loadSavedState() {
         try {
           const cachedUf = JSON.parse(localStorage.getItem(UF_CACHE_KEY) || "null");
-          if (cachedUf && cachedUf.value > 1000) {
+          if (cachedUf && cachedUf.value > 0) {
             state.ufValue = Number(cachedUf.value);
             state.ufDate = cachedUf.date || "Guardada";
+            state.ufManualLocked = Boolean(cachedUf.manualLocked);
           }
           const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
           if (saved) {
@@ -577,6 +689,8 @@
             if (typeof saved.addIvaToPublished === "boolean") state.addIvaToPublished = saved.addIvaToPublished;
             if (typeof saved.advisorName === "string") state.advisorName = saved.advisorName;
             if (typeof saved.advisorPhone === "string") state.advisorPhone = saved.advisorPhone;
+            if (typeof saved.cuotas === "number" && saved.cuotas >= 1 && saved.cuotas <= 120) state.cuotas = Math.round(saved.cuotas);
+            if (typeof saved.piePct === "number" && saved.piePct >= 0 && saved.piePct <= 95) state.piePct = saved.piePct;
             if (Array.isArray(saved.selectedServices)) {
               state.selectedServices = new Set(saved.selectedServices);
             }
@@ -594,22 +708,30 @@
             addIvaToPublished: state.addIvaToPublished,
             advisorName: state.advisorName,
             advisorPhone: state.advisorPhone,
+            cuotas: state.cuotas,
+            piePct: state.piePct,
             selectedServices: Array.from(state.selectedServices)
           }));
         } catch (e) {}
       }
 
-      function persistUfCache(val, dateStr) {
+      function persistUfCache(val, dateStr, manualLocked = false) {
         try {
           localStorage.setItem(UF_CACHE_KEY, JSON.stringify({
             value: val,
-            date: dateStr
+            date: dateStr,
+            manualLocked: Boolean(manualLocked)
           }));
         } catch (e) {}
       }
 
-      // Consulta UF del día desde mindicador.cl con respaldo
-      async function fetchLiveUf() {
+      async function fetchLiveUf(forceOnline = false) {
+        if (!forceOnline && state.ufManualLocked) {
+          state.ufOnline = false;
+          updateUfUI();
+          render();
+          return;
+        }
         const statusText = document.getElementById("ufStatusText");
         const dot = document.getElementById("ufDot");
         statusText.textContent = "Consultando UF...";
@@ -629,7 +751,8 @@
                 state.ufValue = val;
                 state.ufDate = fecha;
                 state.ufOnline = true;
-                persistUfCache(val, fecha);
+                state.ufManualLocked = false;
+                persistUfCache(val, fecha, false);
                 updateUfUI();
                 render();
                 return;
@@ -650,13 +773,15 @@
         const statusText = document.getElementById("ufStatusText");
         const ufInput = document.getElementById("ufInput");
 
-        ufInput.value = state.ufValue.toFixed(2);
+        if (document.activeElement !== ufInput) {
+          ufInput.value = String(state.ufValue);
+        }
         if (state.ufOnline) {
           dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block";
           statusText.textContent = `UF al día (${state.ufDate})`;
         } else {
           dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400 inline-block";
-          statusText.textContent = `UF Offline / Manual (${state.ufDate})`;
+          statusText.textContent = state.ufManualLocked ? "UF Manual (sin red)" : `UF Offline (${state.ufDate})`;
         }
       }
 
@@ -759,7 +884,17 @@
           maintIvaYearUf,
           maintGrossYearUf,
           maintMonthUf,
-          maintMonthClp
+          maintMonthClp,
+          cuotas: Math.min(120, Math.max(1, Math.round(Number(state.cuotas) || 1))),
+          piePct: Math.min(95, Math.max(0, Number(state.piePct) || 0)),
+          niPieUf: niTotalUf * (Math.min(95, Math.max(0, Number(state.piePct) || 0)) / 100),
+          niPieClp: niTotalClp * (Math.min(95, Math.max(0, Number(state.piePct) || 0)) / 100),
+          niCuotaUf: (niTotalUf * (1 - Math.min(95, Math.max(0, Number(state.piePct) || 0)) / 100)) / Math.min(120, Math.max(1, Math.round(Number(state.cuotas) || 1))),
+          niCuotaClp: (niTotalClp * (1 - Math.min(95, Math.max(0, Number(state.piePct) || 0)) / 100)) / Math.min(120, Math.max(1, Math.round(Number(state.cuotas) || 1))),
+          nfPieUf: nfTotalUf * (Math.min(95, Math.max(0, Number(state.piePct) || 0)) / 100),
+          nfPieClp: nfTotalClp * (Math.min(95, Math.max(0, Number(state.piePct) || 0)) / 100),
+          nfCuotaUf: (nfTotalUf * (1 - Math.min(95, Math.max(0, Number(state.piePct) || 0)) / 100)) / Math.min(120, Math.max(1, Math.round(Number(state.cuotas) || 1))),
+          nfCuotaClp: (nfTotalClp * (1 - Math.min(95, Math.max(0, Number(state.piePct) || 0)) / 100)) / Math.min(120, Math.max(1, Math.round(Number(state.cuotas) || 1)))
         };
       }
 
@@ -861,7 +996,9 @@
             `• *Disponibilidad:* Uso inmediato desde el día 1 (sin período de carencia)`,
             `• *Valor Producto:* ${fmtUf(q.niProdFinalUf)} (${ivaText})`,
             `• *Servicios Asociados:* ${fmtUf(q.srvFinalUf)}`,
-            `• *TOTAL FINAL:* *${fmtClp(q.niTotalClp)}* (${fmtUf(q.niTotalUf)})`
+            `• *TOTAL FINAL:* *${fmtClp(q.niTotalClp)}* (${fmtUf(q.niTotalUf)})`,
+            ...(q.piePct > 0 ? [`• *Pie (${q.piePct}%):* ${fmtClp(q.niPieClp)} (${fmtUf(q.niPieUf)})`] : []),
+            `• *Plan de cuotas:* *${q.cuotas} cuotas* de *${fmtClp(q.niCuotaClp)}* (${fmtUf(q.niCuotaUf)})`
           );
         } else if (state.quoteMode === "NF") {
           lines.push(
@@ -871,15 +1008,19 @@
             `• *Valor Producto:* ${fmtUf(q.nfProdFinalUf)} (${ivaText})`,
             `• *Servicios Asociados:* ${fmtUf(q.srvFinalUf)}`,
             `• *TOTAL FINAL:* *${fmtClp(q.nfTotalClp)}* (${fmtUf(q.nfTotalUf)})`,
+            ...(q.piePct > 0 ? [`• *Pie (${q.piePct}%):* ${fmtClp(q.nfPieClp)} (${fmtUf(q.nfPieUf)})`] : []),
+            `• *Plan de cuotas:* *${q.cuotas} cuotas* de *${fmtClp(q.nfCuotaClp)}* (${fmtUf(q.nfCuotaUf)})`,
             `• _Nota Carencia: Si requiere uso antes de 6 meses, se debe reintegrar íntegramente el descuento de carencia._`
           );
         } else {
           lines.push(
             `1️⃣ *OPCIÓN A: NECESIDAD INMEDIATA (Uso inmediato · Sin carencia)*`,
             `• *TOTAL FINAL NI:* *${fmtClp(q.niTotalClp)}* (${fmtUf(q.niTotalUf)})`,
+            `• *En ${q.cuotas} cuotas:* *${fmtClp(q.niCuotaClp)} / cuota* (${fmtUf(q.niCuotaUf)})${q.piePct > 0 ? ` · Pie ${q.piePct}%: ${fmtClp(q.niPieClp)}` : ""}`,
             ``,
             `2️⃣ *OPCIÓN B: NECESIDAD FUTURA (Carencia 6 meses)*`,
             `• *TOTAL FINAL NF:* *${fmtClp(q.nfTotalClp)}* (${fmtUf(q.nfTotalUf)})`,
+            `• *En ${q.cuotas} cuotas:* *${fmtClp(q.nfCuotaClp)} / cuota* (${fmtUf(q.nfCuotaUf)})${q.piePct > 0 ? ` · Pie ${q.piePct}%: ${fmtClp(q.nfPieClp)}` : ""}`,
             `• _Nota NF: Sujeto a 6 meses sin uso; en uso anticipado se reintegra el descuento de carencia (${fmtUf(q.carenciaPubUf)})._`
           );
         }
@@ -915,7 +1056,6 @@
         const q = computeQuote();
         renderSectors();
 
-        // Estilos botones modalidad cotización (NI / NF / BOTH)
         const btnNI = document.getElementById("btnModeNI");
         const btnNF = document.getElementById("btnModeNF");
         const btnBoth = document.getElementById("btnModeBoth");
@@ -930,7 +1070,6 @@
           }`;
         });
 
-        // Visibilidad exclusiva de tarjetas y texto de ayuda
         const container = document.getElementById("quoteCardsContainer");
         const cardNI = document.getElementById("cardNI");
         const cardNF = document.getElementById("cardNF");
@@ -964,7 +1103,6 @@
           previewModeLabel.textContent = "Enviando: Comparativa NI vs NF";
         }
 
-        // Botones Criterio IVA
         const btnTaxPlus = document.getElementById("btnTaxPlus");
         const btnTaxIncl = document.getElementById("btnTaxIncluded");
         btnTaxPlus.className = `py-2.5 px-2 rounded-lg text-xs font-bold transition text-center ${
@@ -977,7 +1115,6 @@
           ? 'Aplica +19% IVA a producto y servicios según nota "*afecto a IVA".'
           : "Considera los valores publicados como precios finales (sin sumar 19% adicional).";
 
-        // Botones Sepultura / Plan
         const btnSep = document.getElementById("btnTypeSepultura");
         const btnPlan = document.getElementById("btnTypePlan");
         btnSep.disabled = !q.prod.variants.Sepultura;
@@ -997,7 +1134,6 @@
         document.getElementById("typeNote").textContent = `Capacidad del sector: ${q.variant.capDesde} a ${q.variant.capHasta} fallecidos.`;
         document.getElementById("selectedProductTag").textContent = `${q.prod.sector} · ${state.tipo}`;
 
-        // Slider y presets
         const isFixed = q.variant.niDesde === q.variant.niHasta && q.variant.nfDesde === q.variant.nfHasta;
         const slider = document.getElementById("rangeSlider");
         slider.disabled = isFixed;
@@ -1018,7 +1154,6 @@
           }`;
         });
 
-        // Valores NI
         const baseLbl = state.addIvaToPublished ? "Neto publicado" : "Publicado final";
         document.getElementById("niBaseLabel").textContent = baseLbl;
         document.getElementById("nfBaseLabel").textContent = baseLbl;
@@ -1032,7 +1167,6 @@
         document.getElementById("niTotalClp").textContent = fmtClp(q.niTotalClp);
         document.getElementById("niTotalUf").textContent = `${fmtUf(q.niTotalUf)} (${state.addIvaToPublished ? "IVA incluido" : "Tarifa final"})`;
 
-        // Valores NF
         document.getElementById("nfProdBaseUf").textContent = fmtUf(q.nfPubUf);
         document.getElementById("nfProdIvaUf").textContent = fmtUf(q.nfIvaUf);
         document.getElementById("nfSrvCount").textContent = q.chosenServicesList.length;
@@ -1048,20 +1182,70 @@
           carenciaBox.style.display = "none";
         }
 
-        // Mantención mensual
         document.getElementById("maintNetYearUf").textContent = fmtUf(q.maintNetYearUf);
         document.getElementById("maintIvaYearUf").textContent = fmtUf(q.maintIvaYearUf);
         document.getElementById("maintGrossYearUf").textContent = fmtUf(q.maintGrossYearUf);
         document.getElementById("maintMonthClp").textContent = `${fmtClp(q.maintMonthClp)} / mes`;
         document.getElementById("maintMonthUf").textContent = `${fmtUf(q.maintMonthUf)} / mes (IVA incluido)`;
 
+        const cuotasInput = document.getElementById("cuotasInput");
+        const cuotasSlider = document.getElementById("cuotasSlider");
+        const piePctInput = document.getElementById("piePctInput");
+        if (document.activeElement !== cuotasInput) cuotasInput.value = String(q.cuotas);
+        cuotasSlider.value = String(q.cuotas);
+        if (document.activeElement !== piePctInput) piePctInput.value = String(q.piePct);
+
+        document.getElementById("cuotasBadge").textContent = `${q.cuotas} ${q.cuotas === 1 ? "cuota" : "cuotas"} · ${q.piePct}% pie`;
+
+        document.querySelectorAll(".cuota-preset").forEach(btn => {
+          const cVal = Number(btn.dataset.cuotas);
+          const active = q.cuotas === cVal;
+          btn.className = `cuota-preset py-1.5 rounded-lg text-xs font-bold border transition ${
+            active ? "bg-[#0f4c3a] text-white border-[#0f4c3a]" : "bg-white text-slate-700 border-slate-300"
+          }`;
+        });
+
+        const activeCuotaClp = state.quoteMode === "NF" ? q.nfCuotaClp : q.niCuotaClp;
+        const activeCuotaUf = state.quoteMode === "NF" ? q.nfCuotaUf : q.niCuotaUf;
+        const activePieClp = state.quoteMode === "NF" ? q.nfPieClp : q.niPieClp;
+        const activePieUf = state.quoteMode === "NF" ? q.nfPieUf : q.niPieUf;
+
+        document.getElementById("cuotaBoxTitle").textContent = state.quoteMode === "NF"
+          ? `Valor Cuota Estimada (NF · ${q.cuotas} cuotas)`
+          : state.quoteMode === "BOTH"
+            ? `Cuota NI (Ref. NF: ${fmtClp(q.nfCuotaClp)})`
+            : `Valor Cuota Estimada (NI · ${q.cuotas} cuotas)`;
+
+        document.getElementById("cuotaMainClp").textContent = `${fmtClp(activeCuotaClp)} / cuota`;
+        document.getElementById("cuotaMainUf").textContent = `${fmtUf(activeCuotaUf)} por cuota`;
+        document.getElementById("cuotaPieInfo").textContent = q.piePct > 0
+          ? `Pie ${q.piePct}%: ${fmtClp(activePieClp)} (${fmtUf(activePieUf)}) · Saldo en ${q.cuotas} cuotas`
+          : `Sin pie · Dividido en ${q.cuotas} ${q.cuotas === 1 ? "cuota" : "cuotas"}`;
+
+        document.getElementById("niCuotaLine").textContent = `En ${q.cuotas} cuotas: ${fmtClp(q.niCuotaClp)} / cuota (${fmtUf(q.niCuotaUf)})`;
+        document.getElementById("nfCuotaLine").textContent = `En ${q.cuotas} cuotas: ${fmtClp(q.nfCuotaClp)} / cuota (${fmtUf(q.nfCuotaUf)})`;
+
         renderServices(q);
 
-        // Actualizar vista previa de texto
         document.getElementById("quotePreviewText").value = buildQuoteText();
       }
 
-      // Eventos
+      function parseUfString(raw) {
+        let s = String(raw || "").trim().replace(/\s+/g, "").replace(/\$/g, "");
+        if (!s) return NaN;
+        if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) {
+          s = s.replace(/\./g, "").replace(",", ".");
+        } else if (/^-?\d+(,\d+)$/.test(s)) {
+          s = s.replace(",", ".");
+        } else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) {
+          s = s.replace(/,/g, "");
+        } else {
+          s = s.replace(",", ".");
+        }
+        const n = Number(s);
+        return (isFinite(n) && n > 0) ? n : NaN;
+      }
+
       document.getElementById("btnModeNI").addEventListener("click", () => {
         state.quoteMode = "NI";
         persistState();
@@ -1118,20 +1302,39 @@
         render();
       });
 
-      document.getElementById("ufInput").addEventListener("input", (e) => {
-        const val = Number(e.target.value);
-        if (val > 0) {
+      const ufInputEl = document.getElementById("ufInput");
+
+      ufInputEl.addEventListener("input", (e) => {
+        const val = parseUfString(e.target.value);
+        if (!isNaN(val)) {
           state.ufValue = val;
           state.ufOnline = false;
           state.ufDate = "Manual";
-          persistUfCache(val, "Manual");
+          state.ufManualLocked = true;
+          persistUfCache(val, "Manual", true);
+          document.getElementById("ufDot").className = "w-2.5 h-2.5 rounded-full bg-amber-400 inline-block";
+          document.getElementById("ufStatusText").textContent = "UF Manual (sin red)";
+          render();
+        }
+      });
+
+      ufInputEl.addEventListener("blur", (e) => {
+        const val = parseUfString(e.target.value);
+        if (isNaN(val)) {
+          e.target.value = String(state.ufValue);
+        } else {
+          state.ufValue = val;
+          state.ufOnline = false;
+          state.ufDate = "Manual";
+          state.ufManualLocked = true;
+          persistUfCache(val, "Manual", true);
           updateUfUI();
           render();
         }
       });
 
       document.getElementById("btnRefreshUf").addEventListener("click", () => {
-        fetchLiveUf().then(() => showToast("UF actualizada"));
+        fetchLiveUf(true).then(() => showToast("UF actualizada"));
       });
 
       document.getElementById("btnClearServices").addEventListener("click", () => {
@@ -1158,7 +1361,6 @@
         document.getElementById("quotePreviewText").value = buildQuoteText();
       });
 
-      // Botones de envío (WhatsApp, Correo, Copiar)
       document.getElementById("btnSendWhatsapp").addEventListener("click", () => {
         const text = encodeURIComponent(buildQuoteText());
         window.open(`https://wa.me/?text=${text}`, "_blank", "noopener");
@@ -1188,13 +1390,68 @@
         }
       });
 
-      // Inicialización
+      document.querySelectorAll(".cuota-preset").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.cuotas = Number(btn.dataset.cuotas);
+          persistState();
+          render();
+        });
+      });
+
+      document.getElementById("cuotasSlider").addEventListener("input", (e) => {
+        state.cuotas = Math.min(120, Math.max(1, Math.round(Number(e.target.value) || 1)));
+        persistState();
+        render();
+      });
+
+      document.getElementById("cuotasInput").addEventListener("input", (e) => {
+        const raw = e.target.value;
+        if (raw === "") return;
+        const n = Math.round(Number(raw));
+        if (!isNaN(n) && n >= 1) {
+          state.cuotas = Math.min(120, n);
+          persistState();
+          render();
+        }
+      });
+
+      document.getElementById("cuotasInput").addEventListener("blur", (e) => {
+        let n = Math.round(Number(e.target.value));
+        if (isNaN(n) || n < 1) n = 1;
+        if (n > 120) n = 120;
+        state.cuotas = n;
+        e.target.value = String(n);
+        persistState();
+        render();
+      });
+
+      document.getElementById("piePctInput").addEventListener("input", (e) => {
+        const raw = e.target.value;
+        if (raw === "") return;
+        const p = Number(raw);
+        if (!isNaN(p) && p >= 0) {
+          state.piePct = Math.min(95, p);
+          persistState();
+          render();
+        }
+      });
+
+      document.getElementById("piePctInput").addEventListener("blur", (e) => {
+        let p = Number(e.target.value);
+        if (isNaN(p) || p < 0) p = 0;
+        if (p > 95) p = 95;
+        state.piePct = p;
+        e.target.value = String(p);
+        persistState();
+        render();
+      });
+
       loadSavedState();
       document.getElementById("advisorName").value = state.advisorName;
       document.getElementById("advisorPhone").value = state.advisorPhone;
       updateUfUI();
       render();
-      fetchLiveUf();
+      fetchLiveUf(false);
     })();
   </script>
 </body>
