@@ -292,7 +292,7 @@
             <span id="carenciaAmountTag" class="text-sm font-extrabold">10,00 UF</span>
           </div>
           <p id="carenciaWarningText" class="mt-1 text-amber-900/90 leading-snug">
-            Si requiere uso antes de cumplir 6 meses, deberá devolver íntegramente este descuento.
+            Si requiere uso antes de cumplir 6 meses, no es proporcional: deberá devolver íntegramente este descuento completo.
           </p>
         </div>
 
@@ -1004,13 +1004,13 @@
           lines.push(
             `📅 *MODALIDAD: NECESIDAD FUTURA (NF)*`,
             `• *Condición:* Período de carencia de 6 meses sin uso`,
-            `• *Descuento de carencia aplicado:* ${fmtUf(q.carenciaPubUf)}${state.addIvaToPublished ? " + IVA" : ""}`,
+            `• *Descuento de carencia aplicado:* ${fmtUf(q.carenciaFinalUf)} (${fmtClp(q.carenciaFinalClp)})`,
             `• *Valor Producto:* ${fmtUf(q.nfProdFinalUf)} (${ivaText})`,
             `• *Servicios Asociados:* ${fmtUf(q.srvFinalUf)}`,
             `• *TOTAL FINAL:* *${fmtClp(q.nfTotalClp)}* (${fmtUf(q.nfTotalUf)})`,
             ...(q.piePct > 0 ? [`• *Pie (${q.piePct}%):* ${fmtClp(q.nfPieClp)} (${fmtUf(q.nfPieUf)})`] : []),
             `• *Plan de cuotas:* *${q.cuotas} cuotas* de *${fmtClp(q.nfCuotaClp)}* (${fmtUf(q.nfCuotaUf)})`,
-            `• _Nota Carencia: Si requiere uso antes de 6 meses, se debe reintegrar íntegramente el descuento de carencia._`
+            `• _Nota Carencia (6 meses): Si requiere uso antes de cumplir los 6 meses, no es proporcional — se debe reintegrar de manera íntegra el descuento de carencia (${fmtUf(q.carenciaFinalUf)} / ${fmtClp(q.carenciaFinalClp)})._`
           );
         } else {
           lines.push(
@@ -1021,7 +1021,7 @@
             `2️⃣ *OPCIÓN B: NECESIDAD FUTURA (Carencia 6 meses)*`,
             `• *TOTAL FINAL NF:* *${fmtClp(q.nfTotalClp)}* (${fmtUf(q.nfTotalUf)})`,
             `• *En ${q.cuotas} cuotas:* *${fmtClp(q.nfCuotaClp)} / cuota* (${fmtUf(q.nfCuotaUf)})${q.piePct > 0 ? ` · Pie ${q.piePct}%: ${fmtClp(q.nfPieClp)}` : ""}`,
-            `• _Nota NF: Sujeto a 6 meses sin uso; en uso anticipado se reintegra el descuento de carencia (${fmtUf(q.carenciaPubUf)})._`
+            `• _Nota NF (Carencia 6 meses): Si requiere uso antes de cumplir 6 meses, se reintegra de manera íntegra (no proporcional) el descuento de carencia (${fmtUf(q.carenciaFinalUf)} / ${fmtClp(q.carenciaFinalClp)})._`
           );
         }
 
