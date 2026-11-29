@@ -29,6 +29,102 @@
 </head>
 <body class="min-h-screen pb-14">
 
+<!-- ═══════════════════════════════════════════════════════════════
+     PANTALLA DE BIENVENIDA · NEXUS STYLE
+     Se oculta automáticamente al hacer clic en "Ingresar"
+     ═══════════════════════════════════════════════════════════════ -->
+<div id="splashScreen" style="
+  position:fixed;inset:0;z-index:9999;
+  background: linear-gradient(145deg,#071f17 0%,#0b3b2d 40%,#0d4233 70%,#082d22 100%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:24px;overflow:hidden;
+">
+  <!-- Partículas decorativas -->
+  <div style="position:absolute;inset:0;pointer-events:none;overflow:hidden">
+    <div style="position:absolute;top:8%;left:12%;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(16,185,129,.13) 0%,transparent 70%);filter:blur(40px)"></div>
+    <div style="position:absolute;bottom:15%;right:8%;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(52,211,153,.10) 0%,transparent 70%);filter:blur(50px)"></div>
+    <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:600px;height:600px;border-radius:50%;border:1px solid rgba(255,255,255,.04)"></div>
+    <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:420px;height:420px;border-radius:50%;border:1px solid rgba(255,255,255,.06)"></div>
+  </div>
+
+  <!-- Contenido central -->
+  <div style="position:relative;text-align:center;max-width:480px;width:100%">
+
+    <!-- Logo / ícono -->
+    <div style="margin:0 auto 20px;width:80px;height:80px;border-radius:24px;background:rgba(255,255,255,.10);border:1.5px solid rgba(255,255,255,.20);display:flex;align-items:center;justify-content:center;font-size:38px;box-shadow:0 8px 32px rgba(0,0,0,.35)">
+      🌿
+    </div>
+
+    <!-- Nombre del sistema -->
+    <div style="font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:rgba(167,243,208,.75);margin-bottom:8px;font-family:Inter,sans-serif">
+      Parque del Sendero · Sistema Comercial
+    </div>
+    <h1 style="font-size:clamp(28px,6vw,42px);font-weight:900;color:#fff;letter-spacing:-.02em;line-height:1.1;margin:0 0 6px;font-family:Inter,sans-serif">
+      Cotizador Integral
+    </h1>
+    <p style="font-size:14px;color:rgba(209,250,229,.70);font-weight:500;margin:0 0 32px;font-family:Inter,sans-serif">
+      Sepulturas · Servicios Funerarios · Cremación
+    </p>
+
+    <!-- Separador -->
+    <div style="width:48px;height:3px;background:linear-gradient(90deg,transparent,#34d399,transparent);border-radius:2px;margin:0 auto 32px"></div>
+
+    <!-- Módulos disponibles -->
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:32px">
+      <div style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 8px;text-align:center">
+        <div style="font-size:22px;margin-bottom:4px">🪦</div>
+        <div style="font-size:11px;font-weight:700;color:rgba(209,250,229,.85);font-family:Inter,sans-serif">Sepulturas</div>
+        <div style="font-size:10px;color:rgba(167,243,208,.55);margin-top:2px;font-family:Inter,sans-serif">NI · NF · Sectores</div>
+      </div>
+      <div style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 8px;text-align:center">
+        <div style="font-size:22px;margin-bottom:4px">🕯️</div>
+        <div style="font-size:11px;font-weight:700;color:rgba(209,250,229,.85);font-family:Inter,sans-serif">Funerarios</div>
+        <div style="font-size:10px;color:rgba(167,243,208,.55);margin-top:2px;font-family:Inter,sans-serif">9 Planes disponibles</div>
+      </div>
+      <div style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 8px;text-align:center">
+        <div style="font-size:22px;margin-bottom:4px">⚱️</div>
+        <div style="font-size:11px;font-weight:700;color:rgba(209,250,229,.85);font-family:Inter,sans-serif">Cremación</div>
+        <div style="font-size:10px;color:rgba(167,243,208,.55);margin-top:2px;font-family:Inter,sans-serif">3 Líneas · 3 Tramos</div>
+      </div>
+    </div>
+
+    <!-- Botón ingresar -->
+    <button
+      id="btnSplashEnter"
+      type="button"
+      onclick="document.getElementById('splashScreen').style.display='none'"
+      style="
+        width:100%;max-width:320px;
+        background:linear-gradient(135deg,#059669,#0f4c3a);
+        color:#fff;font-weight:800;font-size:16px;
+        border:none;border-radius:16px;
+        padding:16px 32px;
+        cursor:pointer;letter-spacing:.01em;
+        box-shadow:0 4px 24px rgba(5,150,105,.40);
+        transition:transform .15s,box-shadow .15s;
+        font-family:Inter,sans-serif;
+        display:inline-flex;align-items:center;justify-content:center;gap:10px;
+      "
+      onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 8px 32px rgba(5,150,105,.55)'"
+      onmouseout="this.style.transform='';this.style.boxShadow='0 4px 24px rgba(5,150,105,.40)'"
+      onmousedown="this.style.transform='scale(.98)'"
+      onmouseup="this.style.transform='translateY(-2px)'"
+    >
+      <span>Ingresar al Cotizador</span>
+      <span style="font-size:18px">→</span>
+    </button>
+
+    <!-- Versión y asesor -->
+    <div style="margin-top:28px;display:flex;align-items:center;justify-content:center;gap:16px">
+      <span style="font-size:11px;color:rgba(167,243,208,.45);font-family:Inter,sans-serif">v3.2 · 2025</span>
+      <span style="width:1px;height:12px;background:rgba(255,255,255,.15)"></span>
+      <span style="font-size:11px;color:rgba(167,243,208,.45);font-family:Inter,sans-serif">UF en tiempo real</span>
+      <span style="width:1px;height:12px;background:rgba(255,255,255,.15)"></span>
+      <span style="font-size:11px;color:rgba(167,243,208,.45);font-family:Inter,sans-serif">📱 Optimizado móvil</span>
+    </div>
+  </div>
+</div>
+
   <!-- CABECERA INSTITUCIONAL + UF EN VIVO / MANUAL / OFFLINE -->
   <header class="sticky top-0 z-40 bg-gradient-to-r from-[#0b3b2d] via-[#114e3c] to-[#0d4233] text-white shadow-lg border-b border-emerald-800/60">
     <div class="max-w-6xl mx-auto px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
@@ -1503,11 +1599,18 @@
         const uf = Math.max(1, Number(state.ufValue) || 38450);
         const taxMult = state.cremAddIva ? 1.19 : 1.0;
         const isWeb = state.cremPriceMode === "WEB";
-        const baseUf = isWeb ? tierObj.webUf : tierObj.normalUf;
+        const baseUf  = isWeb ? tierObj.webUf  : tierObj.normalUf;
+        // baseClp es de referencia del tarifario (precio publicado fijo en CLP)
         const baseClp = isWeb ? tierObj.webClp : tierObj.normalClp;
-        const finalUf = baseUf * taxMult;
-        const finalClp = baseClp * taxMult;
+        const finalUf  = baseUf  * taxMult;
+        // finalClp calculado SIEMPRE desde UF × valor UF actual para coherencia
+        // (baseClp se muestra como referencia del tarifario publicado solamente)
+        const finalClp = finalUf * uf;
         const { cuotas, piePct } = getFinancingParams();
+        const pieUf   = finalUf  * (piePct / 100);
+        const pieClp  = finalClp * (piePct / 100);
+        const cuotaUf  = (finalUf  * (1 - piePct / 100)) / cuotas;
+        const cuotaClp = (finalClp * (1 - piePct / 100)) / cuotas;
         return {
           line,
           tierObj,
@@ -1519,10 +1622,10 @@
           finalClp,
           cuotas,
           piePct,
-          pieUf: finalUf * (piePct / 100),
-          pieClp: finalClp * (piePct / 100),
-          cuotaUf: (finalUf * (1 - piePct / 100)) / cuotas,
-          cuotaClp: (finalClp * (1 - piePct / 100)) / cuotas
+          pieUf,
+          pieClp,
+          cuotaUf,
+          cuotaClp
         };
       }
 
@@ -1734,8 +1837,9 @@
 
         document.getElementById("cremPhotoImg").src = MEDIA.cremacion[cq.line.id];
         document.getElementById("cremSelectedTitle").textContent = `${cq.line.name} · ${cq.tierObj.label}`;
-        document.getElementById("cremNormalDisplay").textContent = `${fmtClp(cq.tierObj.normalClp)} (${fmtUf(cq.tierObj.normalUf)})`;
-        document.getElementById("cremWebDisplay").textContent = `${fmtClp(cq.tierObj.webClp)} (${fmtUf(cq.tierObj.webUf)})`;
+        // Referencia tarifario: muestra el CLP publicado (fijo) + UF de referencia
+        document.getElementById("cremNormalDisplay").textContent = `${fmtClp(cq.tierObj.normalClp)} ref. · ${fmtUf(cq.tierObj.normalUf)}`;
+        document.getElementById("cremWebDisplay").textContent = `${fmtClp(cq.tierObj.webClp)} ref. · ${fmtUf(cq.tierObj.webUf)}`;
 
         document.getElementById("cremFinalLabel").textContent = cq.isWeb
           ? `Total Servicio Cremación (Precio Web · 30% Dcto.${state.cremAddIva ? " · IVA incluido" : ""})`
