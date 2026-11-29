@@ -1306,39 +1306,39 @@
           state.ufOnline = false;
           updateUfUI();
           render();
-          return;
+          return false;
         }
         const statusText = document.getElementById("ufStatusText");
         statusText.textContent = "Consultando UF...";
+        let timer = null;
 
         try {
           const ctrl = new AbortController();
-          const timer = setTimeout(() => ctrl.abort(), 5000);
+          timer = setTimeout(() => ctrl.abort(), 5000);
           const res = await fetch("https://mindicador.cl/api/uf", { signal: ctrl.signal });
-          clearTimeout(timer);
-          if (res.ok) {
-            const data = await res.json();
-            if (data && Array.isArray(data.serie) && data.serie.length > 0) {
-              const item = data.serie[0];
-              const val = Number(item.valor);
-              const fecha = new Date(item.fecha).toLocaleDateString("es-CL");
-              if (val > 1000) {
-                state.ufValue = val;
-                state.ufDate = fecha;
-                state.ufOnline = true;
-                state.ufManualLocked = false;
-                persistUfCache(val, fecha, false);
-                updateUfUI();
-                render();
-                return;
-              }
-            }
-          }
-        } catch (err) {}
-
-        state.ufOnline = false;
-        updateUfUI();
-        render();
+          if (!res.ok) throw new Error(`UF API HTTP ${res.status}`);
+          const data = await res.json();
+          if (!data || !Array.isArray(data.serie) || data.serie.length === 0) throw new Error("Respuesta UF sin datos");
+          const item = data.serie[0];
+          const val = Number(item.valor);
+          if (!(val > 1000) || !Number.isFinite(val)) throw new Error("Valor UF inválido");
+          const fecha = new Date(item.fecha).toLocaleDateString("es-CL");
+          state.ufValue = val;
+          state.ufDate = fecha;
+          state.ufOnline = true;
+          state.ufManualLocked = false;
+          persistUfCache(val, fecha, false);
+          updateUfUI();
+          render();
+          return true;
+        } catch (err) {
+          state.ufOnline = false;
+          updateUfUI();
+          render();
+          return false;
+        } finally {
+          if (timer !== null) clearTimeout(timer);
+        }
       }
 
       function updateUfUI() {
@@ -1738,8 +1738,8 @@
         document.getElementById("cremWebDisplay").textContent = `${fmtClp(cq.tierObj.webClp)} (${fmtUf(cq.tierObj.webUf)})`;
 
         document.getElementById("cremFinalLabel").textContent = cq.isWeb
-          ? `Total Servicio Cremación (Precio Web · 30% Dcto.${state.cremAddIva ? " + IVA" : ""})`
-          : `Total Servicio Cremación (Precio Normal${state.cremAddIva ? " + IVA" : ""})`;
+          ? `Total Servicio Cremación (Precio Web · 30% Dcto.${state.cremAddIva ? " · IVA incluido" : ""})`
+          : `Total Servicio Cremación (Precio Normal${state.cremAddIva ? " · IVA incluido" : ""})`;
         document.getElementById("cremTotalClp").textContent = fmtClp(cq.finalClp);
         document.getElementById("cremTotalUf").textContent = `${fmtUf(cq.finalUf)} (Monto variable a la UF comercial del mes en curso)`;
         document.getElementById("cremCuotaBadge").textContent = `En ${cq.cuotas} cuotas: ${fmtClp(cq.cuotaClp)} / cuota`;
@@ -1893,7 +1893,7 @@
           `• *Tarifa aplicada:* ${cq.isWeb ? "Precio Web (30% Descuento)" : "Precio Normal"}`,
           `• *Precio Normal Ref.:* ${fmtClp(cq.tierObj.normalClp)} (${fmtUf(cq.tierObj.normalUf)})`,
           `• *Precio Web (-30%):* ${fmtClp(cq.tierObj.webClp)} (${fmtUf(cq.tierObj.webUf)})`,
-          `• *TOTAL COTIZADO:* *${fmtClp(cq.finalClp)}* (${fmtUf(cq.finalUf)}${state.cremAddIva ? " + IVA" : ""})`,
+          `• *TOTAL COTIZADO:* *${fmtClp(cq.finalClp)}* (${fmtUf(cq.finalUf)}${state.cremAddIva ? " · IVA incluido" : ""})`,
           ...(cq.piePct > 0 ? [`• *Pie (${cq.piePct}%):* ${fmtClp(cq.pieClp)} (${fmtUf(cq.pieUf)})`] : []),
           `• *Plan de cuotas:* *${cq.cuotas} cuotas* de *${fmtClp(cq.cuotaClp)}* (${fmtUf(cq.cuotaUf)})`,
           ``,
@@ -2339,7 +2339,7 @@
         }
       });
       document.getElementById("btnRefreshUf").addEventListener("click", () => {
-        fetchLiveUf(true).then(() => showToast("UF actualizada"));
+        fetchLiveUf(true).then((ok) => showToast(ok ? "UF actualizada correctamente" : "No se pudo actualizar la UF; se mantiene el último valor disponible"));
       });
 
       // EVENTOS CUOTAS Y PIE
