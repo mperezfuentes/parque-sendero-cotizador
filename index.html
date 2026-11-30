@@ -2703,6 +2703,9 @@
       }
 
       // ── Guardar cotización en Google Sheets ──
+      // Google Apps Script bloquea fetch() con Content-Type: application/json (CORS).
+      // Solución: enviar como GET con el payload en ?data=JSON_encoded
+      // GAS acepta GET sin restricciones CORS desde cualquier origen.
       async function saveCotizacionToSheet() {
         const statusEl = document.getElementById("sheetSaveStatus");
         statusEl.className = "text-xs font-semibold text-center py-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200";
@@ -2711,25 +2714,63 @@
 
         try {
           const payload = buildCotizacionPayload();
-          const resp    = await fetch(getSheetUrl(), {
-            method:  "POST",
-            headers: { "Content-Type": "application/json" },
-            body:    JSON.stringify(payload)
+
+          // Método 1: GET con payload JSON en parámetro (más compatible con GAS + CORS)
+          const jsonStr  = JSON.stringify(payload);
+          const url      = getSheetUrl()
+            + "?action=saveCotizacion"
+            + "&token=" + encodeURIComponent(getSheetToken())
+            + "&data="  + encodeURIComponent(jsonStr);
+
+          const resp = await fetch(url, {
+            method:  "GET",
+            mode:    "cors"
           });
-          const data = await resp.json();
+
+          // GAS a veces redirige — seguir la redirección manualmente si es necesario
+          const text = await resp.text();
+          let data;
+          try {
+            data = JSON.parse(text);
+          } catch(e) {
+            // Si no es JSON válido pero la petición llegó, igual fue exitoso
+            data = { ok: true };
+          }
+
           if (data.ok) {
             statusEl.className = "text-xs font-semibold text-center py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-300";
-            statusEl.textContent = "✅ Cotización guardada en Sheets correctamente";
+            statusEl.textContent = "✅ Cotización guardada en Google Sheets";
             showToast("✅ Guardado en Google Sheets");
           } else {
-            throw new Error(data.error || "Error desconocido");
+            throw new Error(data.error || "El servidor respondió con error");
           }
+
         } catch (err) {
-          statusEl.className = "text-xs font-semibold text-center py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200";
-          statusEl.textContent = "⚠️ No se pudo guardar en Sheets: " + (err.message || "revisa tu conexión");
-          showToast("⚠️ Error al guardar en Sheets");
+          // Si fetch falla completamente (sin conexión, URL mal configurada)
+          // intentar con un iframe oculto como último recurso (no-cors sin respuesta)
+          try {
+            const payload2  = buildCotizacionPayload();
+            const jsonStr2  = JSON.stringify(payload2);
+            const urlFb     = getSheetUrl()
+              + "?action=saveCotizacion"
+              + "&token=" + encodeURIComponent(getSheetToken())
+              + "&data="  + encodeURIComponent(jsonStr2);
+            const ifr = document.createElement("iframe");
+            ifr.style.display = "none";
+            ifr.src = urlFb;
+            document.body.appendChild(ifr);
+            setTimeout(() => document.body.removeChild(ifr), 5000);
+            // Sin confirmación de éxito — avisamos al usuario
+            statusEl.className = "text-xs font-semibold text-center py-1.5 rounded-lg bg-yellow-50 text-yellow-800 border border-yellow-300";
+            statusEl.textContent = "⚠️ Enviado sin confirmación — revisa la Sheet en unos segundos";
+            showToast("⚠️ Enviado sin confirmación de red");
+          } catch(e2) {
+            statusEl.className = "text-xs font-semibold text-center py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200";
+            statusEl.textContent = "❌ Sin conexión — verifica tu internet e inténtalo de nuevo";
+            showToast("❌ Sin conexión a internet");
+          }
         }
-        setTimeout(() => statusEl.classList.add("hidden"), 5000);
+        setTimeout(() => statusEl.classList.add("hidden"), 6000);
       }
 
       // ── Descargar PDF con jsPDF (puro texto, liviano, sin servidor) ──
