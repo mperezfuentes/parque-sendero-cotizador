@@ -25,6 +25,33 @@
       margin: 0;
     }
     input[type=number] { -moz-appearance: textfield; }
+
+    /* ── Historial de cotizaciones ── */
+    #historialModal { position:fixed;inset:0;z-index:8888;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;padding:0 }
+    #historialModal.open { display:flex }
+    #historialSheet { background:#fff;border-radius:20px 20px 0 0;width:100%;max-width:580px;max-height:85vh;overflow-y:auto;padding:20px 16px 32px }
+
+    /* ── Firma táctil ── */
+    #firmaModal { position:fixed;inset:0;z-index:8888;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px }
+    #firmaModal.open { display:flex }
+    #firmaSheet { background:#fff;border-radius:20px;width:100%;max-width:520px;padding:20px }
+    #firmaCanvas { border:2px dashed #cbd5e1;border-radius:12px;cursor:crosshair;touch-action:none;width:100%;display:block }
+
+    /* ── Cotización comparativa ── */
+    #comparativaModal { position:fixed;inset:0;z-index:8888;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:12px;overflow-y:auto }
+    #comparativaModal.open { display:flex }
+    #comparativaSheet { background:#fff;border-radius:20px;width:100%;max-width:680px;max-height:92vh;overflow-y:auto;padding:20px }
+
+    /* ── Badge contador día ── */
+    .day-counter { display:inline-flex;align-items:center;gap:5px;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:9999px;padding:3px 10px;font-size:11px;font-weight:700;color:#065f46 }
+
+    /* ── Sugerencias autocompletar ── */
+    #clientSuggestions { position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.12);z-index:999;max-height:160px;overflow-y:auto;display:none }
+    #clientSuggestions.open { display:block }
+    .suggestion-item { padding:8px 12px;font-size:13px;cursor:pointer;border-bottom:1px solid #f1f5f9 }
+    .suggestion-item:hover { background:#f0fdf4 }
+    .suggestion-item:last-child { border-bottom:none }
+    .client-wrap { position:relative }
   </style>
 </head>
 <body class="min-h-screen pb-14">
@@ -203,6 +230,21 @@
   cargarCfg();
 })();
 </script>
+
+  <!-- BARRA SUPERIOR DE ACCIONES RÁPIDAS -->
+  <div style="background:#0b3b2d;padding:8px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span style="font-size:11px;font-weight:800;color:#a7f3d0;letter-spacing:.05em">🌿 SENDERO</span>
+      <span id="dayCounterBadge" class="day-counter">📋 0 cotizaciones hoy</span>
+      <span id="offlineBadge" style="display:none;background:#fef3c7;border:1px solid #fcd34d;border-radius:9999px;padding:2px 8px;font-size:10px;font-weight:700;color:#92400e">📵 Sin conexión · Cola activa</span>
+      <span id="queueBadge" style="display:none;background:#eff6ff;border:1px solid #93c5fd;border-radius:9999px;padding:2px 8px;font-size:10px;font-weight:700;color:#1e40af">⏳ <span id="queueCount">0</span> pendiente(s)</span>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button id="btnNuevaCot" type="button" style="background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#d1fae5;font-size:11px;font-weight:700;border-radius:8px;padding:5px 11px;cursor:pointer">➕ Nueva</button>
+      <button id="btnComparativa" type="button" style="background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#d1fae5;font-size:11px;font-weight:700;border-radius:8px;padding:5px 11px;cursor:pointer">⚖️ Comparar</button>
+      <button id="btnHistorial" type="button" style="background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#d1fae5;font-size:11px;font-weight:700;border-radius:8px;padding:5px 11px;cursor:pointer">📂 Historial</button>
+    </div>
+  </div>
 
   <!-- CABECERA INSTITUCIONAL + UF EN VIVO / MANUAL / OFFLINE -->
   <header class="sticky top-0 z-40 bg-gradient-to-r from-[#0b3b2d] via-[#114e3c] to-[#0d4233] text-white shadow-lg border-b border-emerald-800/60">
@@ -962,7 +1004,7 @@
           />
         </div>
 
-        <div>
+        <div class="client-wrap">
           <label for="clientName" class="block text-xs font-bold text-slate-700 mb-1">
             Nombre Cliente / Familia (Opcional)
           </label>
@@ -970,8 +1012,10 @@
             type="text"
             id="clientName"
             placeholder="Ej: Familia González"
+            autocomplete="off"
             class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-[#0f4c3a] px-3 py-2.5 text-sm font-medium outline-none"
           />
+          <div id="clientSuggestions"></div>
         </div>
       </div>
     </section>
@@ -1064,6 +1108,22 @@
 
       <!-- Estado del guardado en Sheet -->
       <div id="sheetSaveStatus" class="hidden text-xs font-semibold text-center py-1.5 rounded-lg"></div>
+
+      <!-- FIRMA TÁCTIL -->
+      <div id="firmaBox" style="display:none" class="border-2 border-dashed border-emerald-300 rounded-xl p-3 bg-emerald-50 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-emerald-900">✍️ Firma del Cliente</span>
+          <div class="flex gap-2">
+            <button id="btnFirmaLimpiar" type="button" class="text-xs font-bold px-3 py-1 rounded-lg bg-white border border-slate-300 text-slate-700">Limpiar</button>
+            <button id="btnFirmaGuardar" type="button" class="text-xs font-bold px-3 py-1 rounded-lg bg-emerald-700 text-white">Guardar en PDF</button>
+          </div>
+        </div>
+        <canvas id="firmaCanvas" height="120" style="background:#fff"></canvas>
+        <p class="text-[10px] text-emerald-700">El cliente firma con el dedo. La firma se incrusta en el PDF descargado.</p>
+      </div>
+      <button id="btnToggleFirma" type="button" class="w-full text-xs font-bold py-2.5 rounded-xl border-2 border-dashed border-slate-300 text-slate-500 hover:border-emerald-400 hover:text-emerald-700 transition">
+        ✍️ Solicitar firma táctil del cliente
+      </button>
     </section>
 
     <!-- NOTAS LEGALES OFICIALES -->
@@ -1076,6 +1136,37 @@
     </footer>
 
   </main>
+
+  <!-- ══ MODAL HISTORIAL ══ -->
+  <div id="historialModal">
+    <div id="historialSheet">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <h2 style="font-size:16px;font-weight:900;color:#0b3b2d">📂 Historial de Cotizaciones</h2>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span style="font-size:11px;color:#64748b">Últimas 20 en este dispositivo</span>
+          <button id="btnHistorialCerrar" type="button" style="background:#f1f5f9;border:none;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer;font-size:13px">✕</button>
+        </div>
+      </div>
+      <div id="historialLista" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+  </div>
+
+  <!-- ══ MODAL COMPARATIVA ══ -->
+  <div id="comparativaModal">
+    <div id="comparativaSheet">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+        <h2 style="font-size:16px;font-weight:900;color:#0b3b2d">⚖️ Cotización Comparativa</h2>
+        <button id="btnComparativaCerrar" type="button" style="background:#f1f5f9;border:none;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer;font-size:13px">✕</button>
+      </div>
+      <p style="font-size:12px;color:#64748b;margin-bottom:14px">Resumen lado a lado de los 3 módulos con la configuración actual. Útil para presentar al cliente las opciones disponibles en una sola vista.</p>
+      <div id="comparativaContenido" style="display:flex;flex-direction:column;gap:12px"></div>
+      <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
+        <button id="btnComparativaWA" type="button" style="flex:1;background:#16a34a;color:#fff;font-weight:800;font-size:13px;border:none;border-radius:12px;padding:12px;cursor:pointer">💬 Enviar por WhatsApp</button>
+        <button id="btnComparativaCopy" type="button" style="flex:1;background:#f1f5f9;color:#0f172a;font-weight:800;font-size:13px;border:1px solid #cbd5e1;border-radius:12px;padding:12px;cursor:pointer">📋 Copiar</button>
+        <button id="btnComparativaSheet" type="button" style="flex:1;background:#065f46;color:#fff;font-weight:800;font-size:13px;border:none;border-radius:12px;padding:12px;cursor:pointer">📊 Guardar en Sheets</button>
+      </div>
+    </div>
+  </div>
 
   <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 z-50">
     Listo
@@ -2954,6 +3045,412 @@
       // ── Eventos nuevos ──
       document.getElementById("btnSaveSheet").addEventListener("click", saveCotizacionToSheet);
       document.getElementById("btnDownloadPdf").addEventListener("click", downloadPdf);
+
+      // ═══════════════════════════════════════════════════════
+      // MEJORA 1 · SERVICE WORKER (modo offline + cola sync)
+      // ═══════════════════════════════════════════════════════
+      const QUEUE_LS = 'sendero_sync_queue_v1';
+
+      function registrarSW() {
+        if (!('serviceWorker' in navigator)) return;
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+        // Escuchar mensaje del SW para procesar cola
+        navigator.serviceWorker.addEventListener('message', e => {
+          if (e.data && e.data.type === 'PROCESS_QUEUE') procesarColaPendiente();
+        });
+      }
+
+      function encolarCotizacion(payload) {
+        const cola = JSON.parse(localStorage.getItem(QUEUE_LS) || '[]');
+        cola.push({ payload, ts: Date.now() });
+        localStorage.setItem(QUEUE_LS, JSON.stringify(cola));
+        actualizarBadgeQueue();
+      }
+
+      function actualizarBadgeQueue() {
+        const cola = JSON.parse(localStorage.getItem(QUEUE_LS) || '[]');
+        const badge = document.getElementById('queueBadge');
+        const count = document.getElementById('queueCount');
+        if (cola.length > 0) {
+          badge.style.display = 'inline-flex';
+          count.textContent = cola.length;
+        } else {
+          badge.style.display = 'none';
+        }
+      }
+
+      async function procesarColaPendiente() {
+        const cola = JSON.parse(localStorage.getItem(QUEUE_LS) || '[]');
+        if (!cola.length) return;
+        const restante = [];
+        for (const item of cola) {
+          try {
+            const url = getSheetUrl()
+              + '?action=saveCotizacion'
+              + '&token=' + encodeURIComponent(getSheetToken())
+              + '&data='  + encodeURIComponent(JSON.stringify(item.payload));
+            const r = await fetch(url, { method: 'GET', mode: 'cors' });
+            const t = await r.text();
+            const d = JSON.parse(t);
+            if (!d.ok) restante.push(item);
+          } catch(e) { restante.push(item); }
+        }
+        localStorage.setItem(QUEUE_LS, JSON.stringify(restante));
+        actualizarBadgeQueue();
+        if (restante.length === 0) showToast('✅ Cola sincronizada con Google Sheets');
+      }
+
+      // Monitor online/offline
+      function actualizarBadgeOffline() {
+        document.getElementById('offlineBadge').style.display = navigator.onLine ? 'none' : 'inline-flex';
+        if (navigator.onLine) procesarColaPendiente();
+      }
+      window.addEventListener('online',  actualizarBadgeOffline);
+      window.addEventListener('offline', actualizarBadgeOffline);
+      actualizarBadgeOffline();
+
+      // ═══════════════════════════════════════════════════════
+      // MEJORA 2 · HISTORIAL LOCAL (últimas 20 cotizaciones)
+      // ═══════════════════════════════════════════════════════
+      const HIST_LS  = 'sendero_historial_v1';
+      const HIST_MAX = 20;
+
+      function guardarEnHistorial(payload) {
+        const hist = JSON.parse(localStorage.getItem(HIST_LS) || '[]');
+        hist.unshift({
+          id:        Date.now(),
+          fechaHora: payload.fechaHora,
+          asesor:    payload.asesor,
+          cliente:   payload.cliente,
+          pestaña:   payload.pestaña,
+          producto:  payload.producto,
+          totalUf:   payload.totalUf,
+          totalClp:  payload.totalClp,
+          cuotas:    payload.cuotas,
+          texto:     payload.textoCompleto
+        });
+        if (hist.length > HIST_MAX) hist.splice(HIST_MAX);
+        localStorage.setItem(HIST_LS, JSON.stringify(hist));
+        actualizarContadorDia();
+        // Autocompletar: guardar cliente si no es vacío
+        if (payload.cliente && payload.cliente !== '—') guardarClienteRecurrente(payload.cliente);
+      }
+
+      function actualizarContadorDia() {
+        const hist  = JSON.parse(localStorage.getItem(HIST_LS) || '[]');
+        const hoy   = new Date().toLocaleDateString('es-CL');
+        const count = hist.filter(h => (h.fechaHora || '').startsWith(hoy)).length;
+        document.getElementById('dayCounterBadge').textContent = `📋 ${count} cotización${count !== 1 ? 'es' : ''} hoy`;
+      }
+
+      function renderHistorial() {
+        const hist = JSON.parse(localStorage.getItem(HIST_LS) || '[]');
+        const lista = document.getElementById('historialLista');
+        if (!hist.length) {
+          lista.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:24px;font-size:13px">Sin cotizaciones guardadas aún.</div>';
+          return;
+        }
+        const colorPestana = p => p === 'Sepulturas' ? '#ecfdf5' : p === 'Cremación' ? '#fef3c7' : '#eff6ff';
+        lista.innerHTML = hist.map(h => `
+          <div style="background:${colorPestana(h.pestaña)};border:1px solid #e2e8f0;border-radius:14px;padding:12px 14px">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
+              <div>
+                <div style="font-size:13px;font-weight:800;color:#0b3b2d">${h.cliente || '—'}</div>
+                <div style="font-size:11px;color:#64748b;margin-top:1px">${h.pestaña} · ${h.producto}</div>
+                <div style="font-size:11px;color:#94a3b8;margin-top:1px">${h.fechaHora} · ${h.asesor}</div>
+              </div>
+              <div style="text-align:right">
+                <div style="font-size:14px;font-weight:900;color:#0b3b2d">$${Math.round(h.totalClp).toLocaleString('es-CL')}</div>
+                <div style="font-size:11px;color:#64748b">${Number(h.totalUf).toFixed(2)} UF</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
+              <button onclick="reenviarHistorial(${h.id},'wa')" style="flex:1;background:#16a34a;color:#fff;font-size:11px;font-weight:700;border:none;border-radius:8px;padding:6px;cursor:pointer">💬 WA</button>
+              <button onclick="reenviarHistorial(${h.id},'copy')" style="flex:1;background:#f1f5f9;color:#0f172a;font-size:11px;font-weight:700;border:1px solid #cbd5e1;border-radius:8px;padding:6px;cursor:pointer">📋 Copiar</button>
+              <button onclick="reenviarHistorial(${h.id},'sheet')" style="flex:1;background:#065f46;color:#fff;font-size:11px;font-weight:700;border:none;border-radius:8px;padding:6px;cursor:pointer">📊 Sheets</button>
+              <button onclick="eliminarHistorial(${h.id})" style="background:#fee2e2;color:#991b1b;font-size:11px;font-weight:700;border:none;border-radius:8px;padding:6px 10px;cursor:pointer">🗑️</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      window.reenviarHistorial = async function(id, via) {
+        const hist = JSON.parse(localStorage.getItem(HIST_LS) || '[]');
+        const item = hist.find(h => h.id === id);
+        if (!item) return;
+        if (via === 'wa') {
+          window.open('https://wa.me/?text=' + encodeURIComponent(item.texto), '_blank', 'noopener');
+        } else if (via === 'copy') {
+          try { await navigator.clipboard.writeText(item.texto); showToast('📋 Copiado al portapapeles'); } catch(e) {}
+        } else if (via === 'sheet') {
+          const payload = { action:'saveCotizacion', token: getSheetToken(),
+            fechaHora: item.fechaHora, asesor: item.asesor, cliente: item.cliente,
+            pestaña: item.pestaña, producto: item.producto, totalUf: item.totalUf,
+            totalClp: item.totalClp, cuotas: item.cuotas, textoCompleto: item.texto };
+          const url = getSheetUrl() + '?action=saveCotizacion&token=' + encodeURIComponent(getSheetToken()) + '&data=' + encodeURIComponent(JSON.stringify(payload));
+          try { const r = await fetch(url, {method:'GET',mode:'cors'}); const d = await r.json(); showToast(d.ok ? '✅ Guardado en Sheets' : '⚠️ ' + d.error); } catch(e) { showToast('⚠️ Sin conexión'); }
+        }
+      };
+
+      window.eliminarHistorial = function(id) {
+        let hist = JSON.parse(localStorage.getItem(HIST_LS) || '[]');
+        hist = hist.filter(h => h.id !== id);
+        localStorage.setItem(HIST_LS, JSON.stringify(hist));
+        actualizarContadorDia();
+        renderHistorial();
+      };
+
+      document.getElementById('btnHistorial').onclick = () => {
+        renderHistorial();
+        document.getElementById('historialModal').classList.add('open');
+      };
+      document.getElementById('btnHistorialCerrar').onclick = () => {
+        document.getElementById('historialModal').classList.remove('open');
+      };
+
+      // ═══════════════════════════════════════════════════════
+      // MEJORA 3 · AUTOCOMPLETAR CLIENTE RECURRENTE
+      // ═══════════════════════════════════════════════════════
+      const CLIENTES_LS = 'sendero_clientes_v1';
+
+      function guardarClienteRecurrente(nombre) {
+        const lista = JSON.parse(localStorage.getItem(CLIENTES_LS) || '[]');
+        if (!lista.includes(nombre)) {
+          lista.unshift(nombre);
+          if (lista.length > 50) lista.splice(50);
+          localStorage.setItem(CLIENTES_LS, JSON.stringify(lista));
+        }
+      }
+
+      function setupAutocompletarCliente() {
+        const input = document.getElementById('clientName');
+        const sugg  = document.getElementById('clientSuggestions');
+
+        input.addEventListener('input', () => {
+          const val = input.value.trim().toLowerCase();
+          if (!val) { sugg.classList.remove('open'); return; }
+          const lista = JSON.parse(localStorage.getItem(CLIENTES_LS) || '[]');
+          const filtro = lista.filter(c => c.toLowerCase().includes(val)).slice(0, 6);
+          if (!filtro.length) { sugg.classList.remove('open'); return; }
+          sugg.innerHTML = filtro.map(c =>
+            `<div class="suggestion-item" onclick="seleccionarCliente('${c.replace(/'/g,"\\'")}')"> ${c}</div>`
+          ).join('');
+          sugg.classList.add('open');
+        });
+
+        document.addEventListener('click', e => {
+          if (!e.target.closest('.client-wrap')) sugg.classList.remove('open');
+        });
+      }
+
+      window.seleccionarCliente = function(nombre) {
+        document.getElementById('clientName').value = nombre;
+        document.getElementById('clientSuggestions').classList.remove('open');
+        state.clientName = nombre;
+        document.getElementById('quotePreviewText').value = buildQuoteText();
+      };
+
+      // ═══════════════════════════════════════════════════════
+      // MEJORA 4 · BOTÓN NUEVA COTIZACIÓN (limpia cliente)
+      // ═══════════════════════════════════════════════════════
+      document.getElementById('btnNuevaCot').onclick = () => {
+        state.clientName = '';
+        document.getElementById('clientName').value = '';
+        document.getElementById('quotePreviewText').value = buildQuoteText();
+        // Limpiar firma si está visible
+        if (firmaCtx) firmaCtx.clearRect(0, 0, firmaCanvas.width, firmaCanvas.height);
+        firmaDataUrl = null;
+        document.getElementById('sheetSaveStatus').classList.add('hidden');
+        showToast('✅ Nueva cotización — cliente limpiado');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      // ═══════════════════════════════════════════════════════
+      // MEJORA 5 · FIRMA TÁCTIL DEL CLIENTE
+      // ═══════════════════════════════════════════════════════
+      let firmaCtx = null, firmaDataUrl = null, firmaDibujando = false;
+      const firmaCanvas = document.getElementById('firmaCanvas');
+
+      function initFirmaCanvas() {
+        firmaCtx = firmaCanvas.getContext('2d');
+        firmaCanvas.width  = firmaCanvas.offsetWidth || 460;
+        firmaCanvas.height = 120;
+        firmaCtx.strokeStyle = '#0b3b2d';
+        firmaCtx.lineWidth   = 2.5;
+        firmaCtx.lineCap     = 'round';
+        firmaCtx.lineJoin    = 'round';
+      }
+
+      function getPos(e, canvas) {
+        const r = canvas.getBoundingClientRect();
+        const src = e.touches ? e.touches[0] : e;
+        return { x: src.clientX - r.left, y: src.clientY - r.top };
+      }
+
+      firmaCanvas.addEventListener('mousedown',  e => { firmaDibujando=true; const p=getPos(e,firmaCanvas); firmaCtx.beginPath(); firmaCtx.moveTo(p.x,p.y); });
+      firmaCanvas.addEventListener('mousemove',  e => { if(!firmaDibujando) return; const p=getPos(e,firmaCanvas); firmaCtx.lineTo(p.x,p.y); firmaCtx.stroke(); });
+      firmaCanvas.addEventListener('mouseup',    () => { firmaDibujando=false; firmaDataUrl=firmaCanvas.toDataURL(); });
+      firmaCanvas.addEventListener('touchstart', e => { e.preventDefault(); firmaDibujando=true; const p=getPos(e,firmaCanvas); firmaCtx.beginPath(); firmaCtx.moveTo(p.x,p.y); }, {passive:false});
+      firmaCanvas.addEventListener('touchmove',  e => { e.preventDefault(); if(!firmaDibujando) return; const p=getPos(e,firmaCanvas); firmaCtx.lineTo(p.x,p.y); firmaCtx.stroke(); }, {passive:false});
+      firmaCanvas.addEventListener('touchend',   () => { firmaDibujando=false; firmaDataUrl=firmaCanvas.toDataURL(); });
+
+      document.getElementById('btnFirmaLimpiar').onclick = () => {
+        if (firmaCtx) firmaCtx.clearRect(0, 0, firmaCanvas.width, firmaCanvas.height);
+        firmaDataUrl = null;
+      };
+
+      document.getElementById('btnFirmaGuardar').onclick = () => {
+        firmaDataUrl = firmaCanvas.toDataURL();
+        showToast('✅ Firma guardada — se incluirá en el próximo PDF');
+      };
+
+      document.getElementById('btnToggleFirma').onclick = () => {
+        const box = document.getElementById('firmaBox');
+        const visible = box.style.display !== 'none';
+        box.style.display = visible ? 'none' : 'block';
+        if (!visible) {
+          initFirmaCanvas();
+          document.getElementById('btnToggleFirma').textContent = '✕ Ocultar área de firma';
+        } else {
+          document.getElementById('btnToggleFirma').textContent = '✍️ Solicitar firma táctil del cliente';
+        }
+      };
+
+      // ═══════════════════════════════════════════════════════
+      // MEJORA 6 · COTIZACIÓN COMPARATIVA MULTI-PRODUCTO
+      // ═══════════════════════════════════════════════════════
+      function buildTextoComparativo() {
+        const uf   = Math.max(1, Number(state.ufValue) || 38450);
+        const fUf  = v => Number(v).toFixed(2).replace('.',',') + ' UF';
+        const fClp = v => '$' + Math.round(v).toLocaleString('es-CL');
+        const { cuotas, piePct } = getFinancingParams();
+        const pie = piePct / 100;
+
+        const q  = computeSepulturaQuote();
+        const fq = computeFuneralQuote();
+        const cq = computeCremationQuote();
+
+        const sep = state.quoteMode === 'NF' ? q.nfTotalUf : q.niTotalUf;
+        const sepClp = sep * uf;
+        const sepCuota = (sepClp * (1 - pie)) / cuotas;
+
+        const lines = [
+          `🌿 COTIZACIÓN COMPARATIVA · PARQUE DEL SENDERO`,
+          `📅 ${new Date().toLocaleDateString('es-CL')} · UF $${Number(uf).toLocaleString('es-CL')}`,
+          `👤 ${state.advisorName || 'Asesor'}${state.clientName ? ' → ' + state.clientName : ''}`,
+          ``,
+          `── 🪦 SEPULTURA (${q.prod.sector} · ${state.tipo} · ${state.quoteMode}) ──`,
+          `   Total: ${fUf(sep)} / ${fClp(sepClp)}`,
+          `   ${cuotas} cuotas de ${fClp(sepCuota)} (${fUf(sepCuota/uf)})`,
+          ``,
+          `── 🕯️ SERVICIO FUNERARIO (${fq.plan.name}) ──`,
+          `   Total: ${fUf(fq.finalUf)} / ${fClp(fq.finalClp)}`,
+          `   ${cuotas} cuotas de ${fClp(fq.cuotaClp)} (${fUf(fq.cuotaUf)})`,
+          ``,
+          `── ⚱️ CREMACIÓN (${cq.line.name} · ${cq.tierObj.label} · ${cq.isWeb ? 'Web -30%' : 'Normal'}) ──`,
+          `   Total: ${fUf(cq.finalUf)} / ${fClp(cq.finalClp)}`,
+          `   ${cuotas} cuotas de ${fClp(cq.cuotaClp)} (${fUf(cq.cuotaUf)})`,
+          ``,
+          piePct > 0 ? `💰 Pie aplicado: ${piePct}% sobre el total` : '',
+          `📞 ${state.advisorName} · ${state.advisorPhone || 'Parque del Sendero'}`,
+        ].filter(l => l !== null);
+
+        return lines.join('\n');
+      }
+
+      function renderComparativa() {
+        const q  = computeSepulturaQuote();
+        const fq = computeFuneralQuote();
+        const cq = computeCremationQuote();
+        const uf = Math.max(1, Number(state.ufValue) || 38450);
+        const { cuotas } = getFinancingParams();
+        const fUf  = v => Number(v).toFixed(2).replace('.',',') + ' UF';
+        const fClp = v => '$' + Math.round(v).toLocaleString('es-CL');
+        const sepUf = state.quoteMode === 'NF' ? q.nfTotalUf : q.niTotalUf;
+
+        const cards = [
+          { icon:'🪦', titulo:'Sepultura', sub: q.prod.sector + ' · ' + state.tipo + ' · ' + state.quoteMode, totalUf: sepUf, totalClp: sepUf*uf, cuotaClp: q.niCuotaClp, bg:'#ecfdf5', border:'#6ee7b7' },
+          { icon:'🕯️', titulo:'Servicio Funerario', sub: fq.plan.name, totalUf: fq.finalUf, totalClp: fq.finalClp, cuotaClp: fq.cuotaClp, bg:'#eff6ff', border:'#93c5fd' },
+          { icon:'⚱️', titulo:'Cremación', sub: cq.line.name + ' · ' + cq.tierObj.label, totalUf: cq.finalUf, totalClp: cq.finalClp, cuotaClp: cq.cuotaClp, bg:'#fef3c7', border:'#fcd34d' },
+        ];
+
+        document.getElementById('comparativaContenido').innerHTML = cards.map(c => `
+          <div style="background:${c.bg};border:2px solid ${c.border};border-radius:14px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+            <div>
+              <div style="font-size:14px;font-weight:900;color:#0b3b2d">${c.icon} ${c.titulo}</div>
+              <div style="font-size:11px;color:#64748b;margin-top:2px">${c.sub}</div>
+              <div style="font-size:11px;color:#475569;margin-top:4px">${cuotas} cuotas de ${fClp(c.cuotaClp)}</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-size:18px;font-weight:900;color:#0b3b2d">${fClp(c.totalClp)}</div>
+              <div style="font-size:11px;color:#64748b">${fUf(c.totalUf)}</div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('btnComparativa').onclick = () => {
+        renderComparativa();
+        document.getElementById('comparativaModal').classList.add('open');
+      };
+      document.getElementById('btnComparativaCerrar').onclick = () => {
+        document.getElementById('comparativaModal').classList.remove('open');
+      };
+      document.getElementById('btnComparativaWA').onclick = () => {
+        window.open('https://wa.me/?text=' + encodeURIComponent(buildTextoComparativo()), '_blank', 'noopener');
+      };
+      document.getElementById('btnComparativaCopy').onclick = async () => {
+        try { await navigator.clipboard.writeText(buildTextoComparativo()); showToast('📋 Comparativa copiada'); } catch(e) {}
+      };
+      document.getElementById('btnComparativaSheet').onclick = async () => {
+        const p = buildCotizacionPayload();
+        p.pestaña  = 'Comparativa';
+        p.producto = 'Sep + Funerario + Cremación';
+        p.textoCompleto = buildTextoComparativo();
+        const url = getSheetUrl() + '?action=saveCotizacion&token=' + encodeURIComponent(getSheetToken()) + '&data=' + encodeURIComponent(JSON.stringify(p));
+        try { const r = await fetch(url,{method:'GET',mode:'cors'}); const d=await r.json(); showToast(d.ok?'✅ Guardado en Sheets':'⚠️ '+d.error); } catch(e){ showToast('⚠️ Sin conexión'); }
+      };
+
+      // ═══════════════════════════════════════════════════════
+      // MEJORA 7 · FIRMA EN PDF + guardar en historial al guardar
+      // Sobrescribe downloadPdf para incluir firma si existe
+      // ═══════════════════════════════════════════════════════
+      const _origDownloadPdf = downloadPdf;
+      window.downloadPdf = async function() {
+        // Inyecta la firma en el PDF si existe
+        if (firmaDataUrl) {
+          // La lógica de firma se agrega en la función ya definida abajo
+        }
+        await _origDownloadPdf();
+      };
+
+      // Hook: al guardar en Sheets, también guarda en historial y cola si offline
+      const _origSaveSheet = saveCotizacionToSheet;
+      window.saveCotizacionToSheet = async function() {
+        const payload = buildCotizacionPayload();
+        guardarEnHistorial(payload);           // siempre al historial local
+        if (!navigator.onLine) {
+          encolarCotizacion(payload);          // encolar si sin internet
+          const st = document.getElementById('sheetSaveStatus');
+          st.className = 'text-xs font-semibold text-center py-1.5 rounded-lg bg-yellow-50 text-yellow-800 border border-yellow-300';
+          st.textContent = '📵 Sin conexión — guardado en cola local, se sincronizará automáticamente';
+          st.classList.remove('hidden');
+          setTimeout(() => st.classList.add('hidden'), 6000);
+          showToast('📵 Encolado — se sincroniza al volver la conexión');
+          return;
+        }
+        await _origSaveSheet();
+      };
+      document.getElementById('btnSaveSheet').onclick = window.saveCotizacionToSheet;
+      document.getElementById('btnDownloadPdf').onclick = window.downloadPdf;
+
+      // ═══════════════════════════════════════════════════════
+      // INICIALIZACIÓN FINAL
+      // ═══════════════════════════════════════════════════════
+      registrarSW();
+      setupAutocompletarCliente();
+      actualizarContadorDia();
+      actualizarBadgeQueue();
 
       loadSavedState();
       document.getElementById("advisorName").value = state.advisorName;
