@@ -1141,10 +1141,11 @@
   <!-- ══ MODAL HISTORIAL ══ -->
   <div id="historialModal">
     <div id="historialSheet">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:8px;flex-wrap:wrap">
         <h2 style="font-size:16px;font-weight:900;color:#0b3b2d">📂 Historial de Cotizaciones</h2>
-        <div style="display:flex;gap:8px;align-items:center">
-          <span style="font-size:11px;color:#64748b">Últimas 20 en este dispositivo</span>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button id="btnHistSync" type="button" style="background:#ecfdf5;border:1px solid #6ee7b7;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer;font-size:12px;color:#065f46">🔄 Sync Sheets</button>
+          <span style="font-size:11px;color:#64748b">Local + Google Sheets</span>
           <button id="btnHistorialCerrar" type="button" style="background:#f1f5f9;border:none;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer;font-size:13px">✕</button>
         </div>
       </div>
@@ -3185,37 +3186,129 @@
       actualizarBadgeOffline();
 
       // ═══════════════════════════════════════════════════════
-      // MEJORA 2 · HISTORIAL LOCAL (últimas 20 cotizaciones)
+      // MEJORA 2 · HISTORIAL LOCAL + SYNC DESDE GOOGLE SHEETS
       // ═══════════════════════════════════════════════════════
       const HIST_LS  = 'sendero_historial_v1';
-      const HIST_MAX = 20;
+      const HIST_MAX = 80;
+      let _histSyncing = false;
+
+      function histKey(h) {
+        return [h.fechaHora||'', h.asesor||'', h.cliente||'', Number(h.totalUf)||0, h.producto||''].join('|');
+      }
+
+      function fechasHoySet() {
+        const d = new Date();
+        const dd = String(d.getDate()).padStart(2,'0');
+        const mm = String(d.getMonth()+1).padStart(2,'0');
+        const yyyy = d.getFullYear();
+        const iso = yyyy + '-' + mm + '-' + dd;
+        const cl1 = dd + '-' + mm + '-' + yyyy;
+        const cl2 = dd + '/' + mm + '/' + yyyy;
+        const loc = d.toLocaleDateString('es-CL');
+        return new Set([iso, cl1, cl2, loc, loc.replace(/\//g,'-')]);
+      }
+
+      function esFechaHoy(fechaHora) {
+        const s = String(fechaHora || '');
+        if (!s) return false;
+        const set = fechasHoySet();
+        for (const f of set) {
+          if (s.startsWith(f) || s.includes(f)) return true;
+        }
+        return set.has(s.slice(0, 10));
+      }
 
       function guardarEnHistorial(payload) {
         const hist = JSON.parse(localStorage.getItem(HIST_LS) || '[]');
-        hist.unshift({
-          id:        Date.now(),
+        const entry = {
+          id: Date.now(),
           fechaHora: payload.fechaHora,
-          asesor:    payload.asesor,
-          cliente:   payload.cliente,
-          pestaña:   payload.pestaña,
-          producto:  payload.producto,
-          totalUf:   payload.totalUf,
-          totalClp:  payload.totalClp,
-          cuotas:    payload.cuotas,
-          texto:     payload.textoCompleto
-        });
+          asesor: payload.asesor,
+          cliente: payload.cliente,
+          pestaña: payload.pestaña,
+          producto: payload.producto,
+          totalUf: payload.totalUf,
+          totalClp: payload.totalClp,
+          cuotas: payload.cuotas,
+          texto: payload.textoCompleto,
+          source: 'local'
+        };
+        const k = histKey(entry);
+        if (!hist.some(h => histKey(h) === k)) hist.unshift(entry);
         if (hist.length > HIST_MAX) hist.splice(HIST_MAX);
         localStorage.setItem(HIST_LS, JSON.stringify(hist));
         actualizarContadorDia();
-        // Autocompletar: guardar cliente si no es vacío
         if (payload.cliente && payload.cliente !== '—') guardarClienteRecurrente(payload.cliente);
+      }
+
+      function mergeHistorialRemoto(remoto) {
+        if (!Array.isArray(remoto) || !remoto.length) return 0;
+        const hist = JSON.parse(localStorage.getItem(HIST_LS) || '[]');
+        const seen = new Set(hist.map(histKey));
+        let added = 0;
+        remoto.forEach(r => {
+          const entry = {
+            id: r.id || ('sheet_' + Date.now() + '_' + added),
+            fechaHora: r.fechaHora || '',
+            asesor: r.asesor || '',
+            cliente: r.cliente || '—',
+            pestaña: r.pestaña || r.pestana || '',
+            producto: r.producto || '',
+            totalUf: Number(r.totalUf) || 0,
+            totalClp: Number(r.totalClp) || 0,
+            cuotas: r.cuotas || '',
+            texto: r.texto || r.textoCompleto || '',
+            source: 'sheet'
+          };
+          const k = histKey(entry);
+          if (!seen.has(k)) { hist.push(entry); seen.add(k); added++; }
+        });
+        hist.sort((a, b) => String(b.fechaHora).localeCompare(String(a.fechaHora), 'es'));
+        if (hist.length > HIST_MAX) hist.length = HIST_MAX;
+        localStorage.setItem(HIST_LS, JSON.stringify(hist));
+        return added;
+      }
+
+      async function sincronizarHistorialDesdeSheet(silent) {
+        if (_histSyncing) return 0;
+        _histSyncing = true;
+        try {
+          const url = getSheetUrl()
+            + '?action=listCotizaciones'
+            + '&token=' + encodeURIComponent(getSheetToken())
+            + '&limit=50';
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 12000);
+          let text;
+          try {
+            const resp = await fetch(url, { method: 'GET', mode: 'cors', redirect: 'follow', signal: ctrl.signal });
+            text = await resp.text();
+          } finally { clearTimeout(timer); }
+          let data;
+          try {
+            const jsonMatch = text.match(/\{[\s\S]*"ok"[\s\S]*\}/);
+            data = jsonMatch ? JSON.parse(jsonMatch[0]) : JSON.parse(text);
+          } catch (e) { throw new Error('Respuesta inválida del servidor'); }
+          if (!data || !data.ok) throw new Error((data && data.error) || 'No se pudo listar cotizaciones');
+          const added = mergeHistorialRemoto(data.cotizaciones || []);
+          actualizarContadorDia();
+          if (!silent) {
+            showToast(added > 0
+              ? '🔄 Sincronizado: +' + added + ' cotización(es) desde Sheets'
+              : '🔄 Historial al día con Google Sheets');
+          }
+          return added;
+        } catch (err) {
+          if (!silent) showToast('⚠️ No se pudo sincronizar: ' + (err.message || 'sin conexión'));
+          return 0;
+        } finally { _histSyncing = false; }
       }
 
       function actualizarContadorDia() {
         const hist  = JSON.parse(localStorage.getItem(HIST_LS) || '[]');
-        const hoy   = new Date().toLocaleDateString('es-CL');
-        const count = hist.filter(h => (h.fechaHora || '').startsWith(hoy)).length;
-        document.getElementById('dayCounterBadge').textContent = `📋 ${count} cotización${count !== 1 ? 'es' : ''} hoy`;
+        const count = hist.filter(h => esFechaHoy(h.fechaHora)).length;
+        const el = document.getElementById('dayCounterBadge');
+        if (el) el.textContent = `📋 ${count} cotización${count !== 1 ? 'es' : ''} hoy`;
       }
 
       function renderHistorial() {
@@ -3282,12 +3375,21 @@
         renderHistorial();
       };
 
-      document.getElementById('btnHistorial').onclick = () => {
-        renderHistorial();
+      document.getElementById('btnHistorial').onclick = async () => {
         document.getElementById('historialModal').classList.add('open');
+        renderHistorial();
+        await sincronizarHistorialDesdeSheet(true);
+        renderHistorial();
       };
       document.getElementById('btnHistorialCerrar').onclick = () => {
         document.getElementById('historialModal').classList.remove('open');
+      };
+      const btnHistSyncEl = document.getElementById('btnHistSync');
+      if (btnHistSyncEl) btnHistSyncEl.onclick = async () => {
+        btnHistSyncEl.disabled = true; btnHistSyncEl.textContent = '⏳…';
+        await sincronizarHistorialDesdeSheet(false);
+        renderHistorial();
+        btnHistSyncEl.disabled = false; btnHistSyncEl.textContent = '🔄 Sync Sheets';
       };
 
       // ═══════════════════════════════════════════════════════
@@ -3565,8 +3667,8 @@
         const totalCot   = filtrado.length;
         const totalUf    = filtrado.reduce((s,h) => s + (Number(h.totalUf)||0), 0);
         const totalClp   = filtrado.reduce((s,h) => s + (Number(h.totalClp)||0), 0);
-        const cotHoy     = filtrado.filter(h => (h.fechaHora||'').startsWith(hoy)).length;
-        const ufHoy      = filtrado.filter(h => (h.fechaHora||'').startsWith(hoy))
+        const cotHoy     = filtrado.filter(h => esFechaHoy(h.fechaHora)).length;
+        const ufHoy      = filtrado.filter(h => esFechaHoy(h.fechaHora))
                                    .reduce((s,h) => s + (Number(h.totalUf)||0), 0);
 
         // Producto más cotizado
@@ -3595,7 +3697,7 @@
           a.count++;
           a.uf  += Number(h.totalUf)  || 0;
           a.clp += Number(h.totalClp) || 0;
-          if ((h.fechaHora||'').startsWith(hoy)) a.hoy++;
+          if (esFechaHoy(h.fechaHora)) a.hoy++;
           a.productos[h.pestaña] = (a.productos[h.pestaña]||0)+1;
         });
 
@@ -3655,9 +3757,11 @@
           '<div style="text-align:center;color:#94a3b8;padding:16px;font-size:13px">Sin cotizaciones en el historial local aún.</div>';
       }
 
-      document.getElementById('btnDashboard').onclick = () => {
-        renderDashboard();
+      document.getElementById('btnDashboard').onclick = async () => {
         document.getElementById('dashboardModal').style.display = 'flex';
+        renderDashboard();
+        await sincronizarHistorialDesdeSheet(true);
+        renderDashboard();
       };
       document.getElementById('btnDashboardCerrar').onclick = () => {
         document.getElementById('dashboardModal').style.display = 'none';
@@ -3672,6 +3776,7 @@
       setupAutocompletarCliente();
       actualizarContadorDia();
       actualizarBadgeQueue();
+      setTimeout(() => sincronizarHistorialDesdeSheet(true).then(() => actualizarContadorDia()), 1200);
 
       loadSavedState();
       document.getElementById("advisorName").value = state.advisorName;
