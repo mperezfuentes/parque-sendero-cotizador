@@ -4,7 +4,7 @@
    - Cola de cotizaciones pendientes de sincronizar
    - No intercepta llamadas a Google Apps Script
    ============================================================ */
-const CACHE_NAME = 'sendero-cot-v7';
+const CACHE_NAME = 'sendero-cot-v8';
 
 // Assets base (el HTML principal se cachea al navegar)
 const ASSETS = [

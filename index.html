@@ -1145,7 +1145,8 @@
         <h2 style="font-size:16px;font-weight:900;color:#0b3b2d">📂 Historial de Cotizaciones</h2>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <button id="btnHistSync" type="button" style="background:#ecfdf5;border:1px solid #6ee7b7;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer;font-size:12px;color:#065f46">🔄 Sync Sheets</button>
-          <span style="font-size:11px;color:#64748b">Local + Google Sheets</span>
+          <button id="btnTeamView" type="button" style="background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer;font-size:12px;color:#1e40af">🔒 Solo mías</button>
+          <span style="font-size:11px;color:#64748b">Privado por asesor</span>
           <button id="btnHistorialCerrar" type="button" style="background:#f1f5f9;border:none;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer;font-size:13px">✕</button>
         </div>
       </div>
@@ -1560,8 +1561,12 @@
 
       function loadSavedState() {
         try {
-          const cachedUf = JSON.parse(localStorage.getItem(UF_CACHE_KEY) || "null");
-          if (cachedUf && cachedUf.value > 0) {
+          let cachedUf = null;
+          try { cachedUf = JSON.parse(localStorage.getItem(UF_CACHE_KEY) || "null"); } catch(e) {}
+          if (!cachedUf || !(cachedUf.value > 1000)) {
+            try { cachedUf = JSON.parse(sessionStorage.getItem(UF_CACHE_KEY) || "null"); } catch(e) {}
+          }
+          if (cachedUf && cachedUf.value > 1000) {
             state.ufValue = Number(cachedUf.value);
             state.ufDate = cachedUf.date || "Guardada";
             state.ufManualLocked = Boolean(cachedUf.manualLocked);
@@ -1618,43 +1623,86 @@
       }
 
       function persistUfCache(val, dateStr, manualLocked = false) {
-        try {
-          localStorage.setItem(UF_CACHE_KEY, JSON.stringify({
-            value: val,
-            date: dateStr,
-            manualLocked: Boolean(manualLocked)
-          }));
-        } catch (e) {}
+        const payload = {
+          value: Number(val),
+          date: dateStr || new Date().toLocaleDateString('es-CL'),
+          manualLocked: Boolean(manualLocked),
+          savedAt: Date.now()
+        };
+        try { localStorage.setItem(UF_CACHE_KEY, JSON.stringify(payload)); } catch (e) {}
+        try { sessionStorage.setItem(UF_CACHE_KEY, JSON.stringify(payload)); } catch (e) {}
       }
 
-      // ── Fuentes de UF en orden de prioridad ──
-      // Si la primera falla, intenta la segunda automáticamente
+      // ── Fuentes de UF (varias + proxy CORS) ──
       const UF_APIS = [
         {
-          url:    "https://mindicador.cl/api/uf",
-          parse:  d => ({ val: Number(d.serie[0].valor), fecha: new Date(d.serie[0].fecha).toLocaleDateString("es-CL") }),
-          check:  d => d && Array.isArray(d.serie) && d.serie.length > 0
+          name: 'mindicador/uf',
+          url:  'https://mindicador.cl/api/uf',
+          parse: d => ({ val: Number(d.serie[0].valor), fecha: new Date(d.serie[0].fecha).toLocaleDateString('es-CL') }),
+          check: d => d && Array.isArray(d.serie) && d.serie.length > 0
         },
         {
-          url:    "https://api.cmfchile.cl/api-sbifv3/recursos/v1/uf?apikey=si3bwnqmqxpfyvpkpkb5yrxrqrvr2v7lxh5&formato=json",
-          parse:  d => ({
-            val:   Number(String(d.UFs[0].Valor).replace('.','').replace(',','.')),
-            fecha: d.UFs[0].Fecha || new Date().toLocaleDateString("es-CL")
+          name: 'mindicador/all',
+          url:  'https://mindicador.cl/api',
+          parse: d => ({ val: Number(d.uf.valor), fecha: new Date(d.uf.fecha).toLocaleDateString('es-CL') }),
+          check: d => d && d.uf && Number(d.uf.valor) > 1000
+        },
+        {
+          name: 'proxy-mindicador',
+          url:  'https://api.allorigins.win/raw?url=' + encodeURIComponent('https://mindicador.cl/api/uf'),
+          parse: d => ({ val: Number(d.serie[0].valor), fecha: new Date(d.serie[0].fecha).toLocaleDateString('es-CL') }),
+          check: d => d && Array.isArray(d.serie) && d.serie.length > 0
+        },
+        {
+          name: 'cmf',
+          url:  'https://api.cmfchile.cl/api-sbifv3/recursos/v1/uf?apikey=si3bwnqmqxpfyvpkpkb5yrxrqrvr2v7lxh5&formato=json',
+          parse: d => ({
+            val: Number(String(d.UFs[0].Valor).replace(/\./g,'').replace(',','.')),
+            fecha: d.UFs[0].Fecha || new Date().toLocaleDateString('es-CL')
           }),
-          check:  d => d && Array.isArray(d.UFs) && d.UFs.length > 0
+          check: d => d && Array.isArray(d.UFs) && d.UFs.length > 0
         }
       ];
+
+      function readUfCache() {
+        try {
+          const a = JSON.parse(localStorage.getItem(UF_CACHE_KEY) || 'null');
+          if (a && Number(a.value) > 1000) return a;
+        } catch (e) {}
+        try {
+          const b = JSON.parse(sessionStorage.getItem(UF_CACHE_KEY) || 'null');
+          if (b && Number(b.value) > 1000) return b;
+        } catch (e) {}
+        return null;
+      }
+
+      function applyUfCacheToState() {
+        const cached = readUfCache();
+        if (!cached) return false;
+        state.ufValue = Number(cached.value);
+        state.ufDate = cached.date || 'Caché';
+        state.ufManualLocked = Boolean(cached.manualLocked);
+        state.ufOnline = false;
+        return true;
+      }
+
+      function cacheIsFresh(maxHours) {
+        const cached = readUfCache();
+        if (!cached || !cached.savedAt) return false;
+        const age = Date.now() - Number(cached.savedAt);
+        return age >= 0 && age < (maxHours * 3600 * 1000);
+      }
 
       async function tryFetchUF(api, timeoutMs) {
         const ctrl  = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), timeoutMs);
         try {
-          const res  = await fetch(api.url, { signal: ctrl.signal, mode: 'cors' });
-          if (!res.ok) throw new Error("HTTP " + res.status);
+          const res  = await fetch(api.url, { signal: ctrl.signal, mode: 'cors', cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
           const data = await res.json();
-          if (!api.check(data)) throw new Error("Sin datos válidos");
+          if (!api.check(data)) throw new Error('Sin datos válidos');
           const { val, fecha } = api.parse(data);
-          if (!(val > 1000) || !Number.isFinite(val)) throw new Error("Valor UF inválido: " + val);
+          if (!(val > 1000) || !Number.isFinite(val)) throw new Error('Valor UF inválido: ' + val);
           return { val, fecha };
         } finally {
           clearTimeout(timer);
@@ -1668,37 +1716,42 @@
           render();
           return false;
         }
-        const statusText = document.getElementById("ufStatusText");
-        statusText.textContent = "Consultando UF...";
+        // Si hay caché fresco (< 6 h) y no es forzado, no martillar APIs
+        if (!forceOnline && cacheIsFresh(6) && state.ufValue > 1000) {
+          state.ufOnline = true;
+          state.ufDate = (readUfCache().date || state.ufDate) + '';
+          updateUfUI();
+          render();
+          return true;
+        }
 
-        // Intentar cada API con timeout progresivo (8s primera, 10s segunda)
-        const timeouts = [8000, 10000];
+        const statusText = document.getElementById('ufStatusText');
+        if (statusText) statusText.textContent = 'Consultando UF...';
+
+        // Timeouts cortos: falla rápido y prueba la siguiente fuente
+        const timeouts = [4000, 4500, 5000, 6000];
         for (let i = 0; i < UF_APIS.length; i++) {
           try {
-            const { val, fecha } = await tryFetchUF(UF_APIS[i], timeouts[i]);
-            state.ufValue        = val;
-            state.ufDate         = fecha;
-            state.ufOnline       = true;
+            if (statusText) statusText.textContent = 'UF fuente ' + (i + 1) + '/' + UF_APIS.length + '...';
+            const { val, fecha } = await tryFetchUF(UF_APIS[i], timeouts[i] || 5000);
+            state.ufValue = val;
+            state.ufDate = fecha;
+            state.ufOnline = true;
             state.ufManualLocked = false;
             persistUfCache(val, fecha, false);
             updateUfUI();
             render();
             return true;
           } catch (err) {
-            // Si hay más APIs, seguir intentando
-            if (i < UF_APIS.length - 1) {
-              statusText.textContent = "Fuente " + (i+1) + " falló, intentando respaldo...";
-              continue;
-            }
+            continue;
           }
         }
 
-        // Todas fallaron — usar cache o valor por defecto
+        // Todas fallaron: mantener último valor conocido (nunca volver a 38450 si hay caché)
         state.ufOnline = false;
-        const cached = JSON.parse(localStorage.getItem(UF_CACHE_KEY) || "null");
-        if (cached && cached.value > 1000) {
-          state.ufValue = Number(cached.value);
-          state.ufDate  = cached.date + " (caché)";
+        applyUfCacheToState();
+        if (state.ufValue > 1000 && !String(state.ufDate).includes('caché') && !String(state.ufDate).includes('Caché')) {
+          state.ufDate = state.ufDate + ' (caché)';
         }
         updateUfUI();
         render();
@@ -3191,6 +3244,47 @@
       const HIST_LS  = 'sendero_historial_v1';
       const HIST_MAX = 80;
       let _histSyncing = false;
+      // Privacidad: por defecto cada asesor solo ve SUS cotizaciones.
+      // PIN supervisor desbloquea vista de equipo (se guarda solo en este dispositivo).
+      const TEAM_PIN_KEY = 'sendero_team_pin_ok_v1';
+      const DEFAULT_TEAM_PIN = 'Sendero2026'; // cámbialo en producción si quieres
+      function isTeamViewUnlocked() {
+        try { return localStorage.getItem(TEAM_PIN_KEY) === '1'; } catch (e) { return false; }
+      }
+      function setTeamViewUnlocked(on) {
+        try {
+          if (on) localStorage.setItem(TEAM_PIN_KEY, '1');
+          else localStorage.removeItem(TEAM_PIN_KEY);
+        } catch (e) {}
+      }
+      function normName(s) {
+        return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+      }
+      function currentAsesorName() {
+        return (state.advisorName || '').trim() || 'Sin nombre';
+      }
+      function filterHistByPrivacy(hist) {
+        const list = Array.isArray(hist) ? hist : [];
+        if (isTeamViewUnlocked()) return list;
+        const me = normName(currentAsesorName());
+        if (!me) return [];
+        return list.filter(h => normName(h.asesor) === me);
+      }
+      function promptTeamUnlock() {
+        const pin = window.prompt('PIN de supervisor para ver cotizaciones del equipo:');
+        if (pin == null) return false;
+        if (String(pin).trim() === DEFAULT_TEAM_PIN) {
+          setTeamViewUnlocked(true);
+          showToast('🔓 Vista de equipo activada en este dispositivo');
+          return true;
+        }
+        showToast('PIN incorrecto');
+        return false;
+      }
+      function lockTeamView() {
+        setTeamViewUnlocked(false);
+        showToast('🔒 Solo verás tus propias cotizaciones');
+      }
 
       function histKey(h) {
         return [h.fechaHora||'', h.asesor||'', h.cliente||'', Number(h.totalUf)||0, h.producto||''].join('|');
@@ -3273,10 +3367,14 @@
         if (_histSyncing) return 0;
         _histSyncing = true;
         try {
-          const url = getSheetUrl()
+          let url = getSheetUrl()
             + '?action=listCotizaciones'
             + '&token=' + encodeURIComponent(getSheetToken())
             + '&limit=50';
+          // Sin vista de equipo: el servidor solo devuelve las del asesor actual
+          if (!isTeamViewUnlocked()) {
+            url += '&asesor=' + encodeURIComponent(currentAsesorName());
+          }
           const ctrl = new AbortController();
           const timer = setTimeout(() => ctrl.abort(), 12000);
           let text;
@@ -3305,17 +3403,23 @@
       }
 
       function actualizarContadorDia() {
-        const hist  = JSON.parse(localStorage.getItem(HIST_LS) || '[]');
+        const hist  = filterHistByPrivacy(JSON.parse(localStorage.getItem(HIST_LS) || '[]'));
         const count = hist.filter(h => esFechaHoy(h.fechaHora)).length;
         const el = document.getElementById('dayCounterBadge');
         if (el) el.textContent = `📋 ${count} cotización${count !== 1 ? 'es' : ''} hoy`;
       }
 
       function renderHistorial() {
-        const hist = JSON.parse(localStorage.getItem(HIST_LS) || '[]');
+        const histAll = JSON.parse(localStorage.getItem(HIST_LS) || '[]');
+        const hist = filterHistByPrivacy(histAll);
         const lista = document.getElementById('historialLista');
+        const teamOn = isTeamViewUnlocked();
         if (!hist.length) {
-          lista.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:24px;font-size:13px">Sin cotizaciones guardadas aún.</div>';
+          lista.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:24px;font-size:13px">' +
+            (teamOn ? 'Sin cotizaciones guardadas aún.' :
+              'Sin cotizaciones tuyas aún.<br><span style="font-size:11px">Solo ves las de <b>' +
+              (currentAsesorName() || 'tu nombre de asesor') + '</b>. Activa vista de equipo con PIN si eres supervisor.</span>') +
+            '</div>';
           return;
         }
         const colorPestana = p => p === 'Sepulturas' ? '#ecfdf5' : p === 'Cremación' ? '#fef3c7' : '#eff6ff';
@@ -3391,6 +3495,32 @@
         renderHistorial();
         btnHistSyncEl.disabled = false; btnHistSyncEl.textContent = '🔄 Sync Sheets';
       };
+      function refreshTeamBtn() {
+        const b = document.getElementById('btnTeamView');
+        if (!b) return;
+        if (isTeamViewUnlocked()) {
+          b.textContent = '🔓 Equipo';
+          b.style.background = '#fef3c7';
+          b.style.borderColor = '#fbbf24';
+          b.style.color = '#92400e';
+        } else {
+          b.textContent = '🔒 Solo mías';
+          b.style.background = '#eff6ff';
+          b.style.borderColor = '#93c5fd';
+          b.style.color = '#1e40af';
+        }
+      }
+      const btnTeamEl = document.getElementById('btnTeamView');
+      if (btnTeamEl) btnTeamEl.onclick = async () => {
+        if (isTeamViewUnlocked()) {
+          lockTeamView();
+        } else if (promptTeamUnlock()) {
+          await sincronizarHistorialDesdeSheet(true);
+        }
+        refreshTeamBtn();
+        renderHistorial();
+      };
+      refreshTeamBtn();
 
       // ═══════════════════════════════════════════════════════
       // MEJORA 3 · AUTOCOMPLETAR CLIENTE RECURRENTE
@@ -3639,7 +3769,7 @@
       // DASHBOARD DE COTIZACIONES (historial local + filtros)
       // ═══════════════════════════════════════════════════════
       function getHistorialFiltrado() {
-        const hist      = JSON.parse(localStorage.getItem(HIST_LS) || '[]');
+        const hist      = filterHistByPrivacy(JSON.parse(localStorage.getItem(HIST_LS) || '[]'));
         const asesor    = document.getElementById('dashFiltroAsesor').value;
         const pestana   = document.getElementById('dashFiltroPestana').value;
         return hist.filter(h =>
@@ -3649,11 +3779,11 @@
       }
 
       function renderDashboard() {
-        const hist    = JSON.parse(localStorage.getItem(HIST_LS) || '[]');
+        const hist    = filterHistByPrivacy(JSON.parse(localStorage.getItem(HIST_LS) || '[]'));
         const fClp    = v => '$' + Math.round(v).toLocaleString('es-CL');
         const fUf     = v => Number(v).toFixed(2) + ' UF';
 
-        // Poblar selector de asesores
+        // Poblar selector de asesores (solo visibles según privacidad)
         const asesores = [...new Set(hist.map(h => h.asesor).filter(Boolean))];
         const selAs    = document.getElementById('dashFiltroAsesor');
         const valAs    = selAs.value;
@@ -3783,7 +3913,8 @@
       document.getElementById("advisorPhone").value = state.advisorPhone;
       updateUfUI();
       render();
-      fetchLiveUf(false);
+      // Refresco UF en segundo plano (la UI ya muestra caché si existe)
+      setTimeout(() => { fetchLiveUf(false); }, 300);
     })();
   </script>
 </body>
