@@ -1646,7 +1646,7 @@
         try { sessionStorage.setItem(UF_CACHE_KEY, JSON.stringify(payload)); } catch (e) {}
       }
 
-      // ── Fuentes de UF (varias + proxy CORS) ──
+      // ── Fuentes de UF (en paralelo: gana la primera que responda) ──
       const UF_APIS = [
         {
           name: 'mindicador/uf',
@@ -1663,8 +1663,16 @@
         {
           name: 'proxy-mindicador',
           url:  'https://api.allorigins.win/raw?url=' + encodeURIComponent('https://mindicador.cl/api/uf'),
-          parse: d => ({ val: Number(d.serie[0].valor), fecha: new Date(d.serie[0].fecha).toLocaleDateString('es-CL') }),
-          check: d => d && Array.isArray(d.serie) && d.serie.length > 0
+          parse: d => {
+            const j = (typeof d === 'string') ? JSON.parse(d) : d;
+            return { val: Number(j.serie[0].valor), fecha: new Date(j.serie[0].fecha).toLocaleDateString('es-CL') };
+          },
+          check: d => {
+            try {
+              const j = (typeof d === 'string') ? JSON.parse(d) : d;
+              return j && Array.isArray(j.serie) && j.serie.length > 0;
+            } catch (e) { return false; }
+          }
         },
         {
           name: 'cmf',
@@ -1699,11 +1707,34 @@
         return true;
       }
 
-      function cacheIsFresh(maxHours) {
+      function fechasHoyTokens() {
+        const d = new Date();
+        const dd = String(d.getDate()).padStart(2,'0');
+        const mm = String(d.getMonth()+1).padStart(2,'0');
+        const yyyy = d.getFullYear();
+        return [
+          dd + '-' + mm + '-' + yyyy,
+          dd + '/' + mm + '/' + yyyy,
+          yyyy + '-' + mm + '-' + dd,
+          d.toLocaleDateString('es-CL'),
+          d.toLocaleDateString('es-CL').replace(/\//g,'-')
+        ];
+      }
+
+      function ufDateIsToday(dateStr) {
+        const s = String(dateStr || '');
+        if (!s) return false;
+        return fechasHoyTokens().some(t => s.includes(t) || s.startsWith(t));
+      }
+
+      function cacheIsFreshToday() {
         const cached = readUfCache();
-        if (!cached || !cached.savedAt) return false;
-        const age = Date.now() - Number(cached.savedAt);
-        return age >= 0 && age < (maxHours * 3600 * 1000);
+        if (!cached || !(Number(cached.value) > 1000)) return false;
+        // Debe ser de HOY (no basta con "menos de 6 horas" de ayer)
+        if (ufDateIsToday(cached.date)) return true;
+        // O guardada hace < 2 h y aún no hay UF del día en APIs (madrugada)
+        if (cached.savedAt && (Date.now() - Number(cached.savedAt)) < 2 * 3600 * 1000) return true;
+        return false;
       }
 
       async function tryFetchUF(api, timeoutMs) {
@@ -1712,11 +1743,15 @@
         try {
           const res  = await fetch(api.url, { signal: ctrl.signal, mode: 'cors', cache: 'no-store' });
           if (!res.ok) throw new Error('HTTP ' + res.status);
-          const data = await res.json();
+          let data = await res.json();
+          // allorigins a veces envuelve
+          if (data && data.contents && typeof data.contents === 'string') {
+            try { data = JSON.parse(data.contents); } catch (e) {}
+          }
           if (!api.check(data)) throw new Error('Sin datos válidos');
           const { val, fecha } = api.parse(data);
           if (!(val > 1000) || !Number.isFinite(val)) throw new Error('Valor UF inválido: ' + val);
-          return { val, fecha };
+          return { val, fecha, source: api.name };
         } finally {
           clearTimeout(timer);
         }
@@ -1729,9 +1764,9 @@
           render();
           return false;
         }
-        // Si hay caché fresco (< 6 h) y no es forzado, no martillar APIs
-        if (!forceOnline && cacheIsFresh(6) && state.ufValue > 1000) {
-          state.ufOnline = true;
+        // Caché solo si es UF de hoy (o muy reciente en madrugada)
+        if (!forceOnline && cacheIsFreshToday() && state.ufValue > 1000) {
+          state.ufOnline = ufDateIsToday((readUfCache() || {}).date);
           state.ufDate = (readUfCache().date || state.ufDate) + '';
           updateUfUI();
           render();
@@ -1741,26 +1776,24 @@
         const statusText = document.getElementById('ufStatusText');
         if (statusText) statusText.textContent = 'Consultando UF...';
 
-        // Timeouts cortos: falla rápido y prueba la siguiente fuente
-        const timeouts = [4000, 4500, 5000, 6000];
-        for (let i = 0; i < UF_APIS.length; i++) {
-          try {
-            if (statusText) statusText.textContent = 'UF fuente ' + (i + 1) + '/' + UF_APIS.length + '...';
-            const { val, fecha } = await tryFetchUF(UF_APIS[i], timeouts[i] || 5000);
-            state.ufValue = val;
-            state.ufDate = fecha;
-            state.ufOnline = true;
-            state.ufManualLocked = false;
-            persistUfCache(val, fecha, false);
-            updateUfUI();
-            render();
-            return true;
-          } catch (err) {
-            continue;
-          }
+        // Paralelo: la primera fuente que responda gana (mucho más rápido en PC y móvil)
+        const TIMEOUT = 5000;
+        const tasks = UF_APIS.map(api => tryFetchUF(api, TIMEOUT));
+        try {
+          // Promise.any: primera OK; si todas fallan, rechaza
+          const winner = await Promise.any(tasks);
+          state.ufValue = winner.val;
+          state.ufDate = winner.fecha;
+          state.ufOnline = true;
+          state.ufManualLocked = false;
+          persistUfCache(winner.val, winner.fecha, false);
+          updateUfUI();
+          render();
+          return true;
+        } catch (err) {
+          // Todas fallaron
         }
 
-        // Todas fallaron: mantener último valor conocido (nunca volver a 38450 si hay caché)
         state.ufOnline = false;
         applyUfCacheToState();
         if (state.ufValue > 1000 && !String(state.ufDate).includes('caché') && !String(state.ufDate).includes('Caché')) {
@@ -2769,7 +2802,11 @@
         }
       });
       document.getElementById("btnRefreshUf").addEventListener("click", () => {
-        fetchLiveUf(true).then((ok) => showToast(ok ? "UF actualizada correctamente" : "No se pudo actualizar la UF; se mantiene el último valor disponible"));
+        const st = document.getElementById("ufStatusText");
+        if (st) st.textContent = "Actualizando UF...";
+        fetchLiveUf(true).then((ok) => showToast(ok
+          ? ("UF del día: " + Number(state.ufValue).toLocaleString("es-CL") + " (" + state.ufDate + ")")
+          : "No se pudo actualizar la UF; se mantiene el último valor disponible"));
       });
 
       // EVENTOS CUOTAS Y PIE
