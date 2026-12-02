@@ -3031,6 +3031,36 @@
       // Google Apps Script bloquea fetch() con Content-Type: application/json (CORS).
       // Solución: enviar como GET con el payload en ?data=JSON_encoded
       // GAS acepta GET sin restricciones CORS desde cualquier origen.
+      function utf8ToBase64(str) {
+        try {
+          return btoa(unescape(encodeURIComponent(str)));
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function buildSaveCotizacionUrl(payloadObj) {
+        const payload = Object.assign({}, payloadObj || {});
+        if (payload.textoCompleto) {
+          payload.textoCompleto = String(payload.textoCompleto).replace(/\u0000/g, '').slice(0, 4500);
+        }
+        if (!payload.action) payload.action = 'saveCotizacion';
+        if (!payload.token) payload.token = getSheetToken();
+        const jsonStr = JSON.stringify(payload);
+        let url = getSheetUrl()
+          + '?action=saveCotizacion'
+          + '&token=' + encodeURIComponent(getSheetToken())
+          + '&data=' + encodeURIComponent(jsonStr);
+        if (url.length > 1500) {
+          const b64 = utf8ToBase64(jsonStr);
+          url = getSheetUrl()
+            + '?action=saveCotizacion'
+            + '&token=' + encodeURIComponent(getSheetToken())
+            + '&dataB64=' + encodeURIComponent(b64);
+        }
+        return url;
+      }
+
       async function saveCotizacionToSheet() {
         const statusEl = document.getElementById("sheetSaveStatus");
         statusEl.className = "text-xs font-semibold text-center py-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200";
@@ -3039,14 +3069,8 @@
 
         try {
           const payload = buildCotizacionPayload();
-
-          // GET con payload JSON — GAS acepta GET sin bloqueo CORS
-          // redirect: 'follow' es crítico: GAS redirige antes de responder en móvil
-          const jsonStr = JSON.stringify(payload);
-          const url     = getSheetUrl()
-            + "?action=saveCotizacion"
-            + "&token=" + encodeURIComponent(getSheetToken())
-            + "&data="  + encodeURIComponent(jsonStr);
+          // GET — GAS acepta sin bloqueo CORS; redirect:follow importante en móvil
+          const url = buildSaveCotizacionUrl(payload);
 
           // Timeout de 15s para conexiones lentas de celular
           const ctrl  = new AbortController();
@@ -3316,10 +3340,7 @@
         const restante = [];
         for (const item of cola) {
           try {
-            const url = getSheetUrl()
-              + '?action=saveCotizacion'
-              + '&token=' + encodeURIComponent(getSheetToken())
-              + '&data='  + encodeURIComponent(JSON.stringify(item.payload));
+            const url = buildSaveCotizacionUrl(item.payload);
             const ctrl2 = new AbortController();
             setTimeout(() => ctrl2.abort(), 15000);
             const r = await fetch(url, { method: 'GET', mode: 'cors', redirect: 'follow', signal: ctrl2.signal });
@@ -3713,7 +3734,7 @@
             fechaHora: item.fechaHora, asesor: item.asesor, cliente: item.cliente,
             pestaña: item.pestaña, producto: item.producto, totalUf: item.totalUf,
             totalClp: item.totalClp, cuotas: item.cuotas, textoCompleto: item.texto };
-          const url = getSheetUrl() + '?action=saveCotizacion&token=' + encodeURIComponent(getSheetToken()) + '&data=' + encodeURIComponent(JSON.stringify(payload));
+          const url = buildSaveCotizacionUrl(payload);
           try {
             const ctrl = new AbortController();
             setTimeout(() => ctrl.abort(), 15000);
@@ -3975,7 +3996,7 @@
         p.pestaña  = 'Comparativa';
         p.producto = 'Sep + Funerario + Cremación';
         p.textoCompleto = buildTextoComparativo();
-        const url = getSheetUrl() + '?action=saveCotizacion&token=' + encodeURIComponent(getSheetToken()) + '&data=' + encodeURIComponent(JSON.stringify(p));
+        const url = buildSaveCotizacionUrl(p);
         try {
           const ctrl = new AbortController();
           setTimeout(() => ctrl.abort(), 15000);
