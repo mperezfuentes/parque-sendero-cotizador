@@ -947,8 +947,13 @@
             />
             <span class="text-xs font-bold text-slate-500 ml-1.5">%</span>
           </div>
+          <div id="pieMoneyBox" class="rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-2">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800">Pie a recibir (en $)</div>
+            <div id="pieMoneyClp" class="text-lg font-extrabold text-amber-950 leading-tight">$0</div>
+            <div id="pieMoneyUf" class="text-[11px] font-semibold text-amber-900/80">0,00 UF</div>
+          </div>
           <p class="text-[11px] text-slate-500 leading-tight">
-            0% divide el total directo entre las cuotas elegidas.
+            Ejemplo: total $4.000.000 con 10% de pie → <b>$400.000</b> al contado.
           </p>
         </div>
 
@@ -2595,6 +2600,17 @@
         document.getElementById("cuotaPieInfo").textContent = piePct > 0
           ? `Pie ${piePct}%: ${fmtClp(mainPieClp)} (${fmtUf(mainPieUf)}) · Saldo en ${cuotas} cuotas`
           : `Sin pie · Dividido en ${cuotas} ${cuotas === 1 ? "cuota" : "cuotas"}`;
+        // Monto del pie en $ junto al % (para el asesor)
+        const pieMoneyClp = document.getElementById("pieMoneyClp");
+        const pieMoneyUf = document.getElementById("pieMoneyUf");
+        if (pieMoneyClp) {
+          pieMoneyClp.textContent = piePct > 0 ? fmtClp(mainPieClp) : "$0";
+        }
+        if (pieMoneyUf) {
+          pieMoneyUf.textContent = piePct > 0
+            ? `${fmtUf(mainPieUf)} · ${piePct}% del total`
+            : "Sin pie (0%)";
+        }
 
         // 5. Vista previa texto & miniatura imagen referencial
         const previewModeLabel = document.getElementById("previewModeLabel");
