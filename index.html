@@ -983,14 +983,27 @@
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
           <label for="advisorName" class="block text-xs font-bold text-slate-700 mb-1">
-            Nombre del Asesor (Firma)
+            Nombre del Asesor (desde Google Sheet)
           </label>
-          <input
-            type="text"
-            id="advisorName"
-            placeholder="Ej: Marcelo Pérez"
-            class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-[#0f4c3a] px-3 py-2.5 text-sm font-medium outline-none"
-          />
+          <div style="display:flex;gap:6px;align-items:stretch;flex-wrap:wrap">
+            <select
+              id="advisorName"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-[#0f4c3a] px-3 py-2.5 text-sm font-medium outline-none"
+              style="flex:1;min-width:140px"
+            >
+              <option value="">— Elige tu nombre —</option>
+            </select>
+            <input type="password" id="advisorPin" placeholder="Tu clave" autocomplete="current-password"
+              class="rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-[#0f4c3a] px-3 py-2.5 text-sm font-medium outline-none"
+              style="width:110px;flex-shrink:0" />
+            <button type="button" id="btnAdvisorLogin" title="Entrar con tu clave"
+              style="flex-shrink:0;border:none;border-radius:12px;padding:0 14px;background:#0f4c3a;color:#fff;font-weight:800;cursor:pointer;font-size:13px">Entrar</button>
+            <button type="button" id="btnReloadAdvisors" title="Actualizar lista desde Sheet"
+              style="flex-shrink:0;border:1px solid #cbd5e1;border-radius:12px;padding:0 12px;background:#f8fafc;font-weight:700;cursor:pointer;font-size:13px">↻</button>
+            <button type="button" id="btnAdvisorLogout" title="Cerrar sesión"
+              style="flex-shrink:0;border:1px solid #fecaca;border-radius:12px;padding:0 10px;background:#fef2f2;color:#b91c1c;font-weight:700;cursor:pointer;font-size:12px">Salir</button>
+          </div>
+          <p id="advisorAuthHint" class="text-xs text-slate-500 mt-1">Nombres desde hoja <b>asesor</b>. Debes entrar con tu <b>Clave_Acceso</b>. Supervisor: PIN master en historial.</p>
         </div>
 
         <div>
@@ -2798,7 +2811,45 @@
       });
 
       // EVENTOS FIRMA Y ENVÍO
-      document.getElementById("advisorName").addEventListener("input", (e) => { state.advisorName = e.target.value; persistState(); document.getElementById("quotePreviewText").value = buildQuoteText(); });
+      async function doAdvisorLogin() {
+        const sel = document.getElementById('advisorName');
+        const pinEl = document.getElementById('advisorPin');
+        const name = (sel && sel.value || '').trim();
+        const pin = (pinEl && pinEl.value || '').trim();
+        if (!name) { showToast('Elige tu nombre de la lista'); return; }
+        if (!pin) { showToast('Ingresa tu clave de acceso'); return; }
+        const ok = await ensureAdvisorAuthorized(name, pin);
+        if (!ok) return;
+        state.advisorName = name;
+        persistState();
+        if (pinEl) pinEl.value = '';
+        const prev = document.getElementById('quotePreviewText');
+        if (prev) prev.value = buildQuoteText();
+        actualizarContadorDia();
+        if (typeof sincronizarHistorialDesdeSheet === 'function') {
+          await sincronizarHistorialDesdeSheet(true);
+        }
+      }
+      document.getElementById('advisorName').addEventListener('change', () => {
+        // Cambiar nombre exige volver a autenticarse
+        try {
+          const auth = JSON.parse(localStorage.getItem(ADVISOR_AUTH_KEY) || '{}');
+          if (auth._sessionName && normName(auth._sessionName) !== normName(document.getElementById('advisorName').value)) {
+            localStorage.removeItem(ADVISOR_AUTH_KEY);
+            state.advisorName = '';
+            persistState();
+            showToast('Elige nombre y pulsa Entrar con tu clave');
+          }
+        } catch (e) {}
+      });
+      const btnLogin = document.getElementById('btnAdvisorLogin');
+      if (btnLogin) btnLogin.onclick = doAdvisorLogin;
+      const pinInput = document.getElementById('advisorPin');
+      if (pinInput) pinInput.addEventListener('keydown', e => { if (e.key === 'Enter') doAdvisorLogin(); });
+      const btnLogout = document.getElementById('btnAdvisorLogout');
+      if (btnLogout) btnLogout.onclick = logoutAsesor;
+      const btnRelAdv = document.getElementById('btnReloadAdvisors');
+      if (btnRelAdv) btnRelAdv.onclick = () => loadCotizadorSetup(false);
       document.getElementById("advisorPhone").addEventListener("input", (e) => { state.advisorPhone = e.target.value; persistState(); document.getElementById("quotePreviewText").value = buildQuoteText(); });
       document.getElementById("clientName").addEventListener("input", (e) => { state.clientName = e.target.value; document.getElementById("quotePreviewText").value = buildQuoteText(); });
 
@@ -3247,7 +3298,9 @@
       // Privacidad: por defecto cada asesor solo ve SUS cotizaciones.
       // PIN supervisor desbloquea vista de equipo (se guarda solo en este dispositivo).
       const TEAM_PIN_KEY = 'sendero_team_pin_ok_v1';
-      const DEFAULT_TEAM_PIN = 'Sendero2026'; // cámbialo en producción si quieres
+      const ADVISOR_AUTH_KEY = 'sendero_advisor_auth_v1';
+      let _cotizadorSetup = { advisors: [], hasMasterPin: true, requireAdvisorPin: false };
+
       function isTeamViewUnlocked() {
         try { return localStorage.getItem(TEAM_PIN_KEY) === '1'; } catch (e) { return false; }
       }
@@ -3270,20 +3323,168 @@
         if (!me) return [];
         return list.filter(h => normName(h.asesor) === me);
       }
-      function promptTeamUnlock() {
-        const pin = window.prompt('PIN de supervisor para ver cotizaciones del equipo:');
+      async function validateMasterPinRemote(pin) {
+        const url = getSheetUrl()
+          + '?action=validateMasterPin'
+          + '&token=' + encodeURIComponent(getSheetToken())
+          + '&pin=' + encodeURIComponent(pin);
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 10000);
+        try {
+          const resp = await fetch(url, { method: 'GET', mode: 'cors', redirect: 'follow', signal: ctrl.signal });
+          const text = await resp.text();
+          const m = text.match(/\{[\s\S]*"ok"[\s\S]*\}/);
+          const data = m ? JSON.parse(m[0]) : JSON.parse(text);
+          return !!(data && data.ok);
+        } finally { clearTimeout(t); }
+      }
+      async function validateAdvisorPinRemote(nombre, pin) {
+        const url = getSheetUrl()
+          + '?action=validateAdvisorPin'
+          + '&token=' + encodeURIComponent(getSheetToken())
+          + '&asesor=' + encodeURIComponent(nombre)
+          + '&pin=' + encodeURIComponent(pin || '');
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 10000);
+        try {
+          const resp = await fetch(url, { method: 'GET', mode: 'cors', redirect: 'follow', signal: ctrl.signal });
+          const text = await resp.text();
+          const m = text.match(/\{[\s\S]*"ok"[\s\S]*\}/);
+          const data = m ? JSON.parse(m[0]) : JSON.parse(text);
+          return data;
+        } finally { clearTimeout(t); }
+      }
+      async function promptTeamUnlock() {
+        const pin = window.prompt('PIN de supervisor (clave_master en hoja Config_Cotizador):');
         if (pin == null) return false;
-        if (String(pin).trim() === DEFAULT_TEAM_PIN) {
-          setTeamViewUnlocked(true);
-          showToast('🔓 Vista de equipo activada en este dispositivo');
-          return true;
+        try {
+          showToast('Validando PIN…');
+          const ok = await validateMasterPinRemote(String(pin).trim());
+          if (ok) {
+            setTeamViewUnlocked(true);
+            showToast('🔓 Vista de equipo activada en este dispositivo');
+            return true;
+          }
+          showToast('PIN incorrecto');
+          return false;
+        } catch (e) {
+          showToast('No se pudo validar el PIN: ' + (e.message || 'sin conexión'));
+          return false;
         }
-        showToast('PIN incorrecto');
-        return false;
       }
       function lockTeamView() {
         setTeamViewUnlocked(false);
         showToast('🔒 Solo verás tus propias cotizaciones');
+      }
+
+      function populateAdvisorSelect(advisors, preferred) {
+        const sel = document.getElementById('advisorName');
+        if (!sel) return;
+        const prev = preferred || state.advisorName || sel.value || '';
+        const list = Array.isArray(advisors) ? advisors : [];
+        sel.innerHTML = '<option value="">— Elige tu nombre —</option>' +
+          list.map(a => {
+            const n = typeof a === 'string' ? a : (a.name || '');
+            return '<option value="' + n.replace(/"/g, '&quot;') + '">' + n + '</option>';
+          }).join('');
+        // Si el preferido está en la lista, selecciónalo; si no, déjalo vacío (no inventar nombres)
+        const names = list.map(a => typeof a === 'string' ? a : a.name);
+        if (prev && names.some(n => normName(n) === normName(prev))) {
+          const match = names.find(n => normName(n) === normName(prev));
+          sel.value = match;
+          state.advisorName = match;
+        } else if (prev && !list.length) {
+          // Sin lista aún: opción temporal
+          const opt = document.createElement('option');
+          opt.value = prev; opt.textContent = prev + ' (local)';
+          sel.appendChild(opt);
+          sel.value = prev;
+        }
+      }
+
+      async function loadCotizadorSetup(silent) {
+        try {
+          const url = getSheetUrl()
+            + '?action=getCotizadorSetup'
+            + '&token=' + encodeURIComponent(getSheetToken());
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 12000);
+          let textBody;
+          try {
+            const resp = await fetch(url, { method: 'GET', mode: 'cors', redirect: 'follow', signal: ctrl.signal });
+            textBody = await resp.text();
+          } finally { clearTimeout(t); }
+          const m = textBody.match(/\{[\s\S]*"ok"[\s\S]*\}/);
+          const data = m ? JSON.parse(m[0]) : JSON.parse(textBody);
+          if (!data || !data.ok) throw new Error((data && data.error) || 'Setup falló');
+          _cotizadorSetup = {
+            advisors: data.advisors || [],
+            hasMasterPin: data.hasMasterPin !== false,
+            requireAdvisorPin: !!data.requireAdvisorPin
+          };
+          populateAdvisorSelect(_cotizadorSetup.advisors, state.advisorName);
+          const hint = document.getElementById('advisorAuthHint');
+          if (hint) {
+            hint.innerHTML = _cotizadorSetup.advisors.length
+              ? ('Lista de <b>' + _cotizadorSetup.advisors.length + '</b> asesor(es) activos desde la hoja <b>asesor</b>.')
+              : 'No hay asesores en la hoja <b>asesor</b>. Agrégalos en la planilla (Nombre | Parque | Estado | Clave_Acceso).';
+          }
+          if (!silent) showToast('Lista de asesores actualizada');
+          return true;
+        } catch (e) {
+          if (!silent) showToast('No se pudo cargar asesores: ' + (e.message || 'sin conexión'));
+          return false;
+        }
+      }
+
+      async function ensureAdvisorAuthorized(nombre, pinOptional) {
+        const name = String(nombre || '').trim();
+        if (!name) return false;
+        // Sesión ya abierta para este asesor en este dispositivo
+        try {
+          const auth = JSON.parse(localStorage.getItem(ADVISOR_AUTH_KEY) || '{}');
+          if (auth[normName(name)] === true && auth._sessionName && normName(auth._sessionName) === normName(name)) {
+            return true;
+          }
+        } catch (e) {}
+        let pin = pinOptional;
+        if (pin == null || pin === '') {
+          pin = window.prompt('Clave de acceso de ' + name + '\n(la asigna supervisión en la hoja asesor → Clave_Acceso)');
+        }
+        if (pin == null) return false;
+        if (!String(pin).trim()) {
+          showToast('Debes ingresar tu clave');
+          return false;
+        }
+        try {
+          const data = await validateAdvisorPinRemote(name, String(pin).trim());
+          if (data && data.ok) {
+            try {
+              localStorage.setItem(ADVISOR_AUTH_KEY, JSON.stringify({
+                [normName(name)]: true,
+                _sessionName: name,
+                at: Date.now()
+              }));
+            } catch (e) {}
+            showToast('✅ Sesión: ' + name);
+            return true;
+          }
+          showToast((data && data.error) || 'Clave incorrecta');
+          return false;
+        } catch (e) {
+          showToast('No se pudo validar: ' + (e.message || 'sin conexión'));
+          return false;
+        }
+      }
+
+      function logoutAsesor() {
+        try { localStorage.removeItem(ADVISOR_AUTH_KEY); } catch (e) {}
+        state.advisorName = '';
+        const sel = document.getElementById('advisorName');
+        if (sel) sel.value = '';
+        persistState();
+        showToast('Sesión cerrada');
+        actualizarContadorDia();
       }
 
       function histKey(h) {
@@ -3514,7 +3715,7 @@
       if (btnTeamEl) btnTeamEl.onclick = async () => {
         if (isTeamViewUnlocked()) {
           lockTeamView();
-        } else if (promptTeamUnlock()) {
+        } else if (await promptTeamUnlock()) {
           await sincronizarHistorialDesdeSheet(true);
         }
         refreshTeamBtn();
@@ -3909,8 +4110,24 @@
       setTimeout(() => sincronizarHistorialDesdeSheet(true).then(() => actualizarContadorDia()), 1200);
 
       loadSavedState();
-      document.getElementById("advisorName").value = state.advisorName;
       document.getElementById("advisorPhone").value = state.advisorPhone;
+      // Cargar asesores desde Sheet; sesión solo si ya se autenticó
+      loadCotizadorSetup(true).then(() => {
+        let sessionName = '';
+        try {
+          const auth = JSON.parse(localStorage.getItem(ADVISOR_AUTH_KEY) || '{}');
+          if (auth._sessionName && auth[normName(auth._sessionName)]) sessionName = auth._sessionName;
+        } catch (e) {}
+        const preferred = sessionName || '';
+        populateAdvisorSelect(_cotizadorSetup.advisors || [], preferred);
+        if (sessionName) {
+          state.advisorName = sessionName;
+          persistState();
+        } else {
+          state.advisorName = '';
+          persistState();
+        }
+      });
       updateUfUI();
       render();
       // Refresco UF en segundo plano (la UI ya muestra caché si existe)
