@@ -52,6 +52,11 @@
     .suggestion-item:hover { background:#f0fdf4 }
     .suggestion-item:last-child { border-bottom:none }
     .client-wrap { position:relative }
+
+    /* ── Modal Registrar Contrato ── */
+    #contratoModal { position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.60);display:none;align-items:center;justify-content:center;padding:16px }
+    #contratoModal.open { display:flex }
+    #contratoSheet { background:#fff;border-radius:20px;width:100%;max-width:420px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.25) }
   </style>
 </head>
 <body class="min-h-screen pb-14">
@@ -1128,6 +1133,17 @@
       <!-- Estado del guardado en Sheet -->
       <div id="sheetSaveStatus" class="hidden text-xs font-semibold text-center py-1.5 rounded-lg"></div>
 
+      <!-- BOTÓN REGISTRAR CONTRATO EFECTIVO -->
+      <button
+        type="button"
+        id="btnRegistrarContrato"
+        class="w-full active:scale-[0.99] text-white font-extrabold py-3.5 px-4 rounded-xl shadow-sm flex items-center justify-center gap-2 text-sm transition"
+        style="background:linear-gradient(135deg,#15803d,#065f46);border:2px solid #16a34a;margin-top:2px"
+      >
+        <span>✅</span> Registrar como Contrato Efectivo
+      </button>
+      <div id="contratoStatus" class="hidden text-xs font-semibold text-center py-1.5 rounded-lg"></div>
+
       <!-- FIRMA TÁCTIL -->
       <div id="firmaBox" style="display:none" class="border-2 border-dashed border-emerald-300 rounded-xl p-3 bg-emerald-50 space-y-2">
         <div class="flex items-center justify-between">
@@ -1155,6 +1171,48 @@
     </footer>
 
   </main>
+
+  <!-- ══ MODAL REGISTRAR CONTRATO ══ -->
+  <div id="contratoModal">
+    <div id="contratoSheet">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+        <div>
+          <h2 style="font-size:17px;font-weight:900;color:#065f46;margin:0">✅ Registrar Contrato</h2>
+          <p style="font-size:11px;color:#64748b;margin:3px 0 0">Ingresa el N° del talonario físico</p>
+        </div>
+        <button id="btnContratoCerrar" type="button" style="background:#f1f5f9;border:none;border-radius:8px;padding:6px 11px;font-weight:700;cursor:pointer;font-size:14px;color:#64748b">✕</button>
+      </div>
+
+      <!-- Resumen de la cotización -->
+      <div id="contratoResumen" style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:12px;margin-bottom:16px;font-size:12px;color:#14532d;line-height:1.7"></div>
+
+      <!-- Input folio -->
+      <label style="display:block;font-size:12px;font-weight:700;color:#374151;margin-bottom:5px">
+        N° Folio del Talonario <span style="color:#dc2626">*</span>
+      </label>
+      <input
+        type="text"
+        id="contratoFolioInput"
+        placeholder="Ej: 004521"
+        style="width:100%;padding:12px 14px;border:2px solid #d1fae5;border-radius:12px;font-size:16px;font-weight:700;color:#065f46;outline:none;box-sizing:border-box;letter-spacing:.08em"
+        oninput="this.value=this.value.toUpperCase()"
+      />
+      <p style="font-size:10px;color:#9ca3af;margin:5px 0 16px">Número tal como aparece en el talonario físico.</p>
+
+      <!-- Botones -->
+      <div style="display:flex;gap:10px">
+        <button id="btnContratoConfirmar" type="button"
+          style="flex:1;background:linear-gradient(135deg,#16a34a,#065f46);color:#fff;font-weight:800;font-size:14px;border:none;border-radius:12px;padding:14px;cursor:pointer">
+          ✅ Confirmar Contrato
+        </button>
+        <button id="btnContratoCancelar" type="button"
+          style="flex:0 0 auto;background:#f1f5f9;color:#374151;font-weight:700;font-size:13px;border:1px solid #e2e8f0;border-radius:12px;padding:14px 18px;cursor:pointer">
+          Cancelar
+        </button>
+      </div>
+      <div id="contratoModalMsg" style="display:none;margin-top:12px;text-align:center;font-size:12px;font-weight:700;padding:8px;border-radius:8px"></div>
+    </div>
+  </div>
 
   <!-- ══ MODAL HISTORIAL ══ -->
   <div id="historialModal">
@@ -4078,6 +4136,140 @@
       document.getElementById('btnDownloadPdf').onclick = window.downloadPdf;
 
       // ═══════════════════════════════════════════════════════
+      // REGISTRAR CONTRATO EFECTIVO
+      // ═══════════════════════════════════════════════════════
+      function abrirModalContrato() {
+        const payload = buildCotizacionPayload();
+        const cliente = payload.cliente || '—';
+        const asesor  = payload.asesor  || state.advisorName || '—';
+        const uf      = payload.totalUf || 0;
+        const clp     = payload.totalClp || 0;
+        const prod    = payload.producto || payload.pestaña || '—';
+
+        // Mostrar resumen
+        document.getElementById('contratoResumen').innerHTML =
+          `<strong>Cliente:</strong> ${cliente}<br>` +
+          `<strong>Asesor:</strong> ${asesor}<br>` +
+          `<strong>Producto:</strong> ${prod}<br>` +
+          `<strong>Total:</strong> ${Number(uf).toFixed(2)} UF · $${Math.round(clp).toLocaleString('es-CL')}`;
+
+        document.getElementById('contratoFolioInput').value = '';
+        const msg = document.getElementById('contratoModalMsg');
+        msg.style.display = 'none';
+        document.getElementById('contratoModal').classList.add('open');
+        setTimeout(() => document.getElementById('contratoFolioInput').focus(), 150);
+      }
+
+      function cerrarModalContrato() {
+        document.getElementById('contratoModal').classList.remove('open');
+      }
+
+      async function confirmarContrato() {
+        const folio  = (document.getElementById('contratoFolioInput').value || '').trim().toUpperCase();
+        const msg    = document.getElementById('contratoModalMsg');
+        const btn    = document.getElementById('btnContratoConfirmar');
+
+        if (!folio) {
+          msg.style.cssText = 'display:block;background:#fef2f2;color:#991b1b;border:1px solid #fca5a5;border-radius:8px;padding:8px;margin-top:12px;text-align:center;font-size:12px;font-weight:700';
+          msg.textContent = '⚠️ Ingresa el N° de folio del talonario';
+          return;
+        }
+
+        const sheetUrl = getSheetUrl();
+        const token    = getSheetToken();
+        if (!sheetUrl) {
+          msg.style.cssText = 'display:block;background:#fef2f2;color:#991b1b;border:1px solid #fca5a5;border-radius:8px;padding:8px;margin-top:12px;text-align:center;font-size:12px;font-weight:700';
+          msg.textContent = '⚠️ Configura primero la conexión a Google Sheets';
+          return;
+        }
+
+        btn.textContent = '⏳ Registrando…';
+        btn.disabled = true;
+
+        const payload = buildCotizacionPayload();
+        payload.folio = folio;
+
+        // Construir URL para registrarContrato (vía GET para evitar CORS)
+        const dataStr = JSON.stringify(payload);
+        const dataB64 = btoa(unescape(encodeURIComponent(dataStr)));
+        const url = sheetUrl
+          + '?action=registrarContrato'
+          + '&token=' + encodeURIComponent(token)
+          + '&dataB64=' + encodeURIComponent(dataB64);
+
+        try {
+          const ctrl = new AbortController();
+          setTimeout(() => ctrl.abort(), 20000);
+          const r = await fetch(url, { method:'GET', mode:'cors', redirect:'follow', signal:ctrl.signal });
+          const t = await r.text();
+          let d;
+          try { const m = t.match(/\{[\s\S]*"ok"[\s\S]*\}/); d = m ? JSON.parse(m[0]) : JSON.parse(t); }
+          catch(e) { d = { ok: r.ok }; }
+
+          if (d.ok) {
+            // Actualizar historial local: marcar como contrato
+            try {
+              const hist = JSON.parse(localStorage.getItem(HIST_LS) || '[]');
+              const asesorN = (payload.asesor || '').toLowerCase().trim();
+              const clienteN = (payload.cliente || '').toLowerCase().trim();
+              for (let i = hist.length - 1; i >= 0; i--) {
+                const hA = (hist[i].asesor  || '').toLowerCase().trim();
+                const hC = (hist[i].cliente || '').toLowerCase().trim();
+                if (hA === asesorN && hC === clienteN && hist[i].estado !== 'contrato') {
+                  hist[i].estado       = 'contrato';
+                  hist[i].folio        = folio;
+                  hist[i].fechaContrato= new Date().toLocaleString('es-CL');
+                  break;
+                }
+              }
+              localStorage.setItem(HIST_LS, JSON.stringify(hist));
+            } catch(e) {}
+
+            msg.style.cssText = 'display:block;background:#f0fdf4;color:#166534;border:1px solid #86efac;border-radius:8px;padding:8px;margin-top:12px;text-align:center;font-size:12px;font-weight:700';
+            msg.textContent   = '✅ Contrato N° ' + folio + ' registrado correctamente';
+            showToast('✅ Contrato ' + folio + ' registrado');
+
+            // Actualizar estado visual del botón principal
+            const btnRC = document.getElementById('btnRegistrarContrato');
+            btnRC.style.background = 'linear-gradient(135deg,#64748b,#334155)';
+            btnRC.innerHTML = '<span>✅</span> Contrato registrado · Folio ' + folio;
+            btnRC.disabled = true;
+
+            // Mostrar estado en la pantalla principal
+            const st = document.getElementById('contratoStatus');
+            st.className = 'text-xs font-semibold text-center py-1.5 rounded-lg bg-green-50 text-green-800 border border-green-300';
+            st.textContent = '✅ Contrato N° ' + folio + ' registrado en Google Sheets';
+            st.classList.remove('hidden');
+
+            setTimeout(() => cerrarModalContrato(), 2000);
+          } else if (d.duplicate) {
+            msg.style.cssText = 'display:block;background:#fffbeb;color:#92400e;border:1px solid #fcd34d;border-radius:8px;padding:8px;margin-top:12px;text-align:center;font-size:12px;font-weight:700';
+            msg.textContent = '⚠️ Folio ' + folio + ' ya existe — no se duplica';
+            btn.textContent = '✅ Confirmar Contrato';
+            btn.disabled = false;
+          } else {
+            msg.style.cssText = 'display:block;background:#fef2f2;color:#991b1b;border:1px solid #fca5a5;border-radius:8px;padding:8px;margin-top:12px;text-align:center;font-size:12px;font-weight:700';
+            msg.textContent = '❌ Error: ' + (d.error || 'Sin respuesta del servidor');
+            btn.textContent = '✅ Confirmar Contrato';
+            btn.disabled = false;
+          }
+        } catch(err) {
+          msg.style.cssText = 'display:block;background:#fef2f2;color:#991b1b;border:1px solid #fca5a5;border-radius:8px;padding:8px;margin-top:12px;text-align:center;font-size:12px;font-weight:700';
+          msg.textContent = '⚠️ Sin conexión. Intenta nuevamente.';
+          btn.textContent = '✅ Confirmar Contrato';
+          btn.disabled = false;
+        }
+      }
+
+      document.getElementById('btnRegistrarContrato').onclick = abrirModalContrato;
+      document.getElementById('btnContratoCerrar').onclick    = cerrarModalContrato;
+      document.getElementById('btnContratoCancelar').onclick  = cerrarModalContrato;
+      document.getElementById('btnContratoConfirmar').onclick = confirmarContrato;
+      document.getElementById('contratoFolioInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') confirmarContrato();
+      });
+
+      // ═══════════════════════════════════════════════════════
       // DASHBOARD DE COTIZACIONES (historial local + filtros)
       // ═══════════════════════════════════════════════════════
       function getHistorialFiltrado() {
@@ -4125,11 +4317,18 @@
             ${sub ? `<div style="font-size:10px;color:#64748b;margin-top:3px">${sub}</div>` : ''}
            </div>`;
 
+        const totalContratos = filtrado.filter(h => h.estado === 'contrato').length;
+        const ufContratos    = filtrado.filter(h => h.estado === 'contrato')
+                                       .reduce((s,h) => s + (Number(h.totalUf)||0), 0);
+        const conversionPct  = totalCot > 0 ? Math.round(totalContratos / totalCot * 100) : 0;
+
         document.getElementById('dashKpis').innerHTML =
           kpiCard('Total cotizaciones', totalCot, 'en historial local', '#ecfdf5', '#065f46') +
-          kpiCard('Hoy', cotHoy + ' cot.', fUf(ufHoy) + ' cotizados', '#eff6ff', '#1e40af') +
-          kpiCard('UF total cotizada', fUf(totalUf), fClp(totalClp), '#fef3c7', '#92400e') +
-          kpiCard('Producto top', topProd ? topProd[0] : '—', topProd ? topProd[1] + ' cotizaciones' : '', '#f1f5f9', '#334155');
+          kpiCard('Contratos efectivos', totalContratos, fUf(ufContratos) + ' cerrados', '#dcfce7', '#15803d') +
+          kpiCard('Conversión', conversionPct + '%', 'cot → contrato', '#eff6ff', '#1e40af') +
+          kpiCard('Hoy', cotHoy + ' cot.', fUf(ufHoy) + ' cotizados', '#fef3c7', '#92400e') +
+          kpiCard('UF total cotizada', fUf(totalUf), fClp(totalClp), '#f1f5f9', '#334155') +
+          kpiCard('Producto top', topProd ? topProd[0] : '—', topProd ? topProd[1] + ' cot.' : '', '#f8fafc', '#475569');
 
         // ── Tabla por asesor ──
         const porAsesor = {};
@@ -4184,18 +4383,25 @@
         // ── Últimas 8 cotizaciones filtradas ──
         const colorTab = p => p==='Sepulturas'?'#ecfdf5':p==='Cremación'?'#fef3c7':'#eff6ff';
         document.getElementById('dashUltimas').innerHTML =
-          filtrado.slice(0, 8).map(h => `
-            <div style="background:${colorTab(h.pestaña)};border:1px solid #e2e8f0;border-radius:10px;padding:10px 13px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+          filtrado.slice(0, 8).map(h => {
+            const esContrato  = h.estado === 'contrato';
+            const bgCard      = esContrato ? '#f0fdf4' : colorTab(h.pestaña);
+            const borderColor = esContrato ? '#86efac'  : '#e2e8f0';
+            const badge       = esContrato
+              ? `<span style="display:inline-block;background:#16a34a;color:#fff;font-size:9px;font-weight:800;border-radius:6px;padding:1px 6px;margin-left:5px">✅ CONTRATO${h.folio?' · '+h.folio:''}</span>`
+              : `<span style="display:inline-block;background:#e2e8f0;color:#475569;font-size:9px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:5px">COTIZACIÓN</span>`;
+            return `
+            <div style="background:${bgCard};border:1px solid ${borderColor};border-radius:10px;padding:10px 13px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
               <div>
-                <div style="font-size:12px;font-weight:800;color:#0b3b2d">${h.cliente||'—'} <span style="font-weight:500;color:#64748b">· ${h.asesor}</span></div>
+                <div style="font-size:12px;font-weight:800;color:#0b3b2d">${h.cliente||'—'} <span style="font-weight:500;color:#64748b">· ${h.asesor}</span>${badge}</div>
                 <div style="font-size:10px;color:#64748b;margin-top:1px">${h.pestaña} · ${h.producto} · ${h.fechaHora}</div>
               </div>
               <div style="text-align:right">
                 <div style="font-size:14px;font-weight:900;color:#0b3b2d">${fUf(h.totalUf)}</div>
                 <div style="font-size:11px;color:#64748b">${fClp(h.totalClp)}</div>
               </div>
-            </div>
-          `).join('') ||
+            </div>`;
+          }).join('') ||
           '<div style="text-align:center;color:#94a3b8;padding:16px;font-size:13px">Sin cotizaciones en el historial local aún.</div>';
       }
 
