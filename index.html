@@ -4189,13 +4189,12 @@
         const payload = buildCotizacionPayload();
         payload.folio = folio;
 
-        // Construir URL para registrarContrato (vía GET para evitar CORS)
+        // Enviar como JSON en parámetro data (más confiable que base64)
         const dataStr = JSON.stringify(payload);
-        const dataB64 = btoa(unescape(encodeURIComponent(dataStr)));
         const url = sheetUrl
           + '?action=registrarContrato'
           + '&token=' + encodeURIComponent(token)
-          + '&dataB64=' + encodeURIComponent(dataB64);
+          + '&data='  + encodeURIComponent(dataStr);
 
         try {
           const ctrl = new AbortController();
