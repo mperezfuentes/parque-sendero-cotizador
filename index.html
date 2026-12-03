@@ -3642,13 +3642,17 @@
         if (_histSyncing) return 0;
         _histSyncing = true;
         try {
+          const teamOn = isTeamViewUnlocked();
           let url = getSheetUrl()
             + '?action=listCotizaciones'
             + '&token=' + encodeURIComponent(getSheetToken())
-            + '&limit=50';
-          // Sin vista de equipo: el servidor solo devuelve las del asesor actual
-          if (!isTeamViewUnlocked()) {
-            url += '&asesor=' + encodeURIComponent(currentAsesorName());
+            + '&limit=' + (teamOn ? '100' : '50');
+          // Solo filtrar por asesor si NO hay vista de equipo
+          if (!teamOn) {
+            const yo = currentAsesorName();
+            if (yo && yo !== 'Sin nombre') {
+              url += '&asesor=' + encodeURIComponent(yo);
+            }
           }
           const ctrl = new AbortController();
           const timer = setTimeout(() => ctrl.abort(), 12000);
@@ -3690,10 +3694,15 @@
         const lista = document.getElementById('historialLista');
         const teamOn = isTeamViewUnlocked();
         if (!hist.length) {
-          lista.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:24px;font-size:13px">' +
-            (teamOn ? 'Sin cotizaciones guardadas aún.' :
-              'Sin cotizaciones tuyas aún.<br><span style="font-size:11px">Solo ves las de <b>' +
-              (currentAsesorName() || 'tu nombre de asesor') + '</b>. Activa vista de equipo con PIN si eres supervisor.</span>') +
+          lista.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:24px;font-size:13px;line-height:1.45">' +
+            (teamOn
+              ? ('Vista <b>equipo</b> activa, pero no hay cotizaciones en el historial local.<br>' +
+                 '<span style="font-size:11px">1) Revisa la hoja <b>Cotizaciones_Respaldo</b> en la planilla.<br>' +
+                 '2) Pulsa <b>🔄 Sync Sheets</b>.<br>' +
+                 '3) Confirma que el GS desplegado tiene la acción listCotizaciones.</span>')
+              : ('Sin cotizaciones tuyas aún.<br><span style="font-size:11px">Solo ves las de <b>' +
+                 (currentAsesorName() || 'tu nombre de asesor') +
+                 '</b>. Con la clave master (Config_Cotizador → clave_master) activas vista de equipo.</span>')) +
             '</div>';
           return;
         }
@@ -3789,11 +3798,39 @@
       if (btnTeamEl) btnTeamEl.onclick = async () => {
         if (isTeamViewUnlocked()) {
           lockTeamView();
-        } else if (await promptTeamUnlock()) {
-          await sincronizarHistorialDesdeSheet(true);
+          refreshTeamBtn();
+          renderHistorial();
+          if (typeof renderDashboard === 'function') {
+            try { renderDashboard(); } catch (e) {}
+          }
+          return;
         }
+        const ok = await promptTeamUnlock();
+        if (!ok) {
+          refreshTeamBtn();
+          return;
+        }
+        // Vista equipo: traer TODAS las cotizaciones de la Sheet (sin filtro asesor)
+        showToast('🔓 Cargando cotizaciones de todo el equipo…');
+        // Limpiar filtro del dashboard si existe
+        try {
+          const sel = document.getElementById('dashFiltroAsesor');
+          if (sel) sel.value = '';
+          const selP = document.getElementById('dashFiltroPestana');
+          if (selP) selP.value = '';
+        } catch (e) {}
+        const added = await sincronizarHistorialDesdeSheet(false);
         refreshTeamBtn();
         renderHistorial();
+        if (typeof renderDashboard === 'function') {
+          try { renderDashboard(); } catch (e) {}
+        }
+        const hist = filterHistByPrivacy(JSON.parse(localStorage.getItem(HIST_LS) || '[]'));
+        if (!hist.length) {
+          showToast('Sheet sin cotizaciones visibles. Revisa la hoja Cotizaciones_Respaldo y pulsa Sync.');
+        } else {
+          showToast('🔓 Equipo: ' + hist.length + ' cotización(es) en historial');
+        }
       };
       refreshTeamBtn();
 
