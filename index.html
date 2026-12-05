@@ -137,35 +137,61 @@
       >⚙️ Configurar conexión Google Sheets</button>
     </div>
 
-    <!-- Panel de configuración (oculto por defecto) -->
+    <!-- Panel de configuración (protegido con clave_master) -->
     <div id="splashConfigPanel" style="display:none;margin-top:16px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:16px;text-align:left">
-      <p style="font-size:11px;color:rgba(167,243,208,.80);font-weight:700;margin:0 0 10px;font-family:Inter,sans-serif;text-transform:uppercase;letter-spacing:.08em">🔗 Conexión Google Sheets</p>
+      <p style="font-size:11px;color:rgba(167,243,208,.80);font-weight:700;margin:0 0 10px;font-family:Inter,sans-serif;text-transform:uppercase;letter-spacing:.08em">🔐 Configuración (solo supervisor)</p>
+      <p id="cfgStatusHint" style="font-size:11px;color:rgba(209,250,229,.65);margin:0 0 12px;font-family:Inter,sans-serif;line-height:1.45">URL y token de Google Sheets están ocultos. Ingresa la <b style="color:#a7f3d0">clave_master</b> de la hoja Config_Cotizador para verlos o cambiarlos.</p>
 
-      <label style="font-size:11px;color:rgba(209,250,229,.70);font-family:Inter,sans-serif;display:block;margin-bottom:4px">URL del Web App (GS)</label>
-      <input id="cfgSheetUrl" type="url" placeholder="https://script.google.com/macros/s/..." style="
-        width:100%;box-sizing:border-box;background:rgba(255,255,255,.10);
-        border:1px solid rgba(255,255,255,.20);border-radius:8px;
-        color:#fff;font-size:11px;padding:8px 10px;font-family:Inter,sans-serif;
-        outline:none;margin-bottom:10px;
-      ">
+      <div id="cfgUnlockBox">
+        <label style="font-size:11px;color:rgba(209,250,229,.70);font-family:Inter,sans-serif;display:block;margin-bottom:4px">Clave master (supervisor)</label>
+        <div style="display:flex;gap:8px;margin-bottom:8px">
+          <input id="cfgMasterPin" type="password" placeholder="clave_master" autocomplete="off" style="
+            flex:1;box-sizing:border-box;background:rgba(255,255,255,.10);
+            border:1px solid rgba(255,255,255,.20);border-radius:8px;
+            color:#fff;font-size:13px;padding:9px 10px;font-family:Inter,sans-serif;outline:none;
+          ">
+          <button id="btnCfgUnlock" type="button" style="
+            background:#059669;color:#fff;font-weight:700;font-size:12px;
+            border:none;border-radius:8px;padding:9px 14px;cursor:pointer;font-family:Inter,sans-serif;white-space:nowrap;
+          ">Desbloquear</button>
+        </div>
+        <p id="cfgUnlockMsg" style="display:none;font-size:11px;margin:0 0 6px;font-family:Inter,sans-serif"></p>
+      </div>
 
-      <label style="font-size:11px;color:rgba(209,250,229,.70);font-family:Inter,sans-serif;display:block;margin-bottom:4px">Token de acceso (NEXUS_TOKEN)</label>
-      <input id="cfgSheetToken" type="text" placeholder="NX_SENDERO_..." style="
-        width:100%;box-sizing:border-box;background:rgba(255,255,255,.10);
-        border:1px solid rgba(255,255,255,.20);border-radius:8px;
-        color:#fff;font-size:11px;padding:8px 10px;font-family:Inter,sans-serif;
-        outline:none;margin-bottom:12px;
-      ">
+      <div id="cfgFieldsBox" style="display:none">
+        <p style="font-size:11px;color:#6ee7b7;margin:0 0 10px;font-family:Inter,sans-serif">✅ Acceso supervisor. No compartas estos datos con el equipo.</p>
+        <label style="font-size:11px;color:rgba(209,250,229,.70);font-family:Inter,sans-serif;display:block;margin-bottom:4px">URL del Web App (GS)</label>
+        <input id="cfgSheetUrl" type="password" autocomplete="off" placeholder="URL /exec (oculta)" style="
+          width:100%;box-sizing:border-box;background:rgba(255,255,255,.10);
+          border:1px solid rgba(255,255,255,.20);border-radius:8px;
+          color:#fff;font-size:11px;padding:8px 10px;font-family:Inter,sans-serif;
+          outline:none;margin-bottom:8px;
+        ">
+        <button type="button" id="btnCfgToggleUrl" style="background:transparent;border:none;color:rgba(167,243,208,.75);font-size:11px;cursor:pointer;margin:0 0 10px;padding:0;font-family:Inter,sans-serif">👁 Mostrar / ocultar URL</button>
 
-      <div style="display:flex;gap:8px">
-        <button id="btnCfgSave" type="button" style="
-          flex:1;background:#059669;color:#fff;font-weight:700;font-size:12px;
-          border:none;border-radius:8px;padding:9px;cursor:pointer;font-family:Inter,sans-serif;
-        ">💾 Guardar</button>
-        <button id="btnCfgClear" type="button" style="
-          flex:1;background:rgba(255,255,255,.10);color:rgba(209,250,229,.80);font-weight:600;font-size:12px;
-          border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:9px;cursor:pointer;font-family:Inter,sans-serif;
-        ">🗑️ Borrar config</button>
+        <label style="font-size:11px;color:rgba(209,250,229,.70);font-family:Inter,sans-serif;display:block;margin-bottom:4px">Token de acceso (NEXUS_TOKEN)</label>
+        <input id="cfgSheetToken" type="password" autocomplete="off" placeholder="Token (oculto)" style="
+          width:100%;box-sizing:border-box;background:rgba(255,255,255,.10);
+          border:1px solid rgba(255,255,255,.20);border-radius:8px;
+          color:#fff;font-size:11px;padding:8px 10px;font-family:Inter,sans-serif;
+          outline:none;margin-bottom:8px;
+        ">
+        <button type="button" id="btnCfgToggleToken" style="background:transparent;border:none;color:rgba(167,243,208,.75);font-size:11px;cursor:pointer;margin:0 0 12px;padding:0;font-family:Inter,sans-serif">👁 Mostrar / ocultar token</button>
+
+        <div style="display:flex;gap:8px">
+          <button id="btnCfgSave" type="button" style="
+            flex:1;background:#059669;color:#fff;font-weight:700;font-size:12px;
+            border:none;border-radius:8px;padding:9px;cursor:pointer;font-family:Inter,sans-serif;
+          ">💾 Guardar</button>
+          <button id="btnCfgClear" type="button" style="
+            flex:1;background:rgba(255,255,255,.10);color:rgba(209,250,229,.80);font-weight:600;font-size:12px;
+            border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:9px;cursor:pointer;font-family:Inter,sans-serif;
+          ">🗑️ Borrar config</button>
+          <button id="btnCfgLock" type="button" style="
+            background:rgba(255,255,255,.08);color:#fcd34d;font-weight:600;font-size:12px;
+            border:1px solid rgba(252,211,77,.35);border-radius:8px;padding:9px 12px;cursor:pointer;font-family:Inter,sans-serif;
+          ">🔒</button>
+        </div>
       </div>
       <p id="cfgSaveMsg" style="display:none;font-size:11px;color:#6ee7b7;font-weight:600;margin:8px 0 0;font-family:Inter,sans-serif;text-align:center"></p>
     </div>
@@ -186,53 +212,159 @@
 (function(){
   const LS_URL   = 'cot_sheet_url';
   const LS_TOKEN = 'cot_sheet_token';
+  const LS_CFG_OK = 'cot_cfg_unlocked_v1';
+  // Defaults solo en memoria — no se muestran en pantalla sin clave_master
+  const DEF_URL   = 'https://script.google.com/macros/s/AKfycbyYBqV7x1YMZ-I1I934-DWJMaUQnQJvJZGjOktHdAqnGjkOlgLTtNCfWga2B2lwu_J7Sg/exec';
+  const DEF_TOKEN = 'NX_SENDERO_CEC8AC8FB1FB';
 
-  // Cargar valores guardados en los inputs del splash
-  function cargarCfg(){
-    const url   = localStorage.getItem(LS_URL)   || 'https://script.google.com/macros/s/AKfycbyYBqV7x1YMZ-I1I934-DWJMaUQnQJvJZGjOktHdAqnGjkOlgLTtNCfWga2B2lwu_J7Sg/exec';
-    const token = localStorage.getItem(LS_TOKEN) || 'NX_SENDERO_CEC8AC8FB1FB';
-    document.getElementById('cfgSheetUrl').value   = url;
-    document.getElementById('cfgSheetToken').value = token;
+  function effectiveUrl(){ return localStorage.getItem(LS_URL) || DEF_URL; }
+  function effectiveToken(){ return localStorage.getItem(LS_TOKEN) || DEF_TOKEN; }
+
+  function isCfgUnlocked(){
+    try { return sessionStorage.getItem(LS_CFG_OK) === '1'; } catch(e){ return false; }
+  }
+  function setCfgUnlocked(on){
+    try { if(on) sessionStorage.setItem(LS_CFG_OK,'1'); else sessionStorage.removeItem(LS_CFG_OK); } catch(e){}
   }
 
-  // Guardar y cerrar config
+  function maskHint(){
+    const hasCustom = !!(localStorage.getItem(LS_URL) || localStorage.getItem(LS_TOKEN));
+    const el = document.getElementById('cfgStatusHint');
+    if(!el) return;
+    el.innerHTML = hasCustom
+      ? 'Este dispositivo ya tiene conexión guardada (valores ocultos). Solo el supervisor con <b style="color:#a7f3d0">clave_master</b> puede ver o editar URL y token.'
+      : 'URL y token ocultos. Ingresa la <b style="color:#a7f3d0">clave_master</b> (hoja Config_Cotizador) para configurar la conexión.';
+  }
+
+  function applyCfgUI(){
+    const unlocked = isCfgUnlocked();
+    const unlockBox = document.getElementById('cfgUnlockBox');
+    const fieldsBox = document.getElementById('cfgFieldsBox');
+    if(unlockBox) unlockBox.style.display = unlocked ? 'none' : 'block';
+    if(fieldsBox) fieldsBox.style.display = unlocked ? 'block' : 'none';
+    maskHint();
+    if(unlocked) {
+      const urlEl = document.getElementById('cfgSheetUrl');
+      const tokEl = document.getElementById('cfgSheetToken');
+      if(urlEl) { urlEl.type = 'password'; urlEl.value = effectiveUrl(); }
+      if(tokEl) { tokEl.type = 'password'; tokEl.value = effectiveToken(); }
+    } else {
+      const urlEl = document.getElementById('cfgSheetUrl');
+      const tokEl = document.getElementById('cfgSheetToken');
+      if(urlEl) urlEl.value = '';
+      if(tokEl) tokEl.value = '';
+    }
+  }
+
+  async function validateMasterPin(pin){
+    const url = effectiveUrl() + '?action=validateMasterPin'
+      + '&token=' + encodeURIComponent(effectiveToken())
+      + '&pin=' + encodeURIComponent(pin);
+    const ctrl = new AbortController();
+    const t = setTimeout(function(){ ctrl.abort(); }, 12000);
+    try {
+      const resp = await fetch(url, { method:'GET', mode:'cors', redirect:'follow', signal: ctrl.signal });
+      const text = await resp.text();
+      const m = text.match(/\{[\s\S]*"ok"[\s\S]*\}/);
+      const data = m ? JSON.parse(m[0]) : JSON.parse(text);
+      return !!(data && data.ok);
+    } finally {
+      clearTimeout(t);
+    }
+  }
+
+  document.getElementById('btnCfgUnlock').onclick = async function(){
+    const pin = (document.getElementById('cfgMasterPin').value || '').trim();
+    const msg = document.getElementById('cfgUnlockMsg');
+    if(!pin){
+      msg.style.display = 'block';
+      msg.style.color = '#fca5a5';
+      msg.textContent = 'Ingresa la clave_master';
+      return;
+    }
+    msg.style.display = 'block';
+    msg.style.color = '#a7f3d0';
+    msg.textContent = 'Validando…';
+    try {
+      const ok = await validateMasterPin(pin);
+      if(!ok){
+        msg.style.color = '#fca5a5';
+        msg.textContent = 'Clave incorrecta';
+        return;
+      }
+      setCfgUnlocked(true);
+      document.getElementById('cfgMasterPin').value = '';
+      msg.style.display = 'none';
+      applyCfgUI();
+    } catch(err){
+      msg.style.color = '#fca5a5';
+      msg.textContent = 'No se pudo validar (¿URL/token o red?). Revisa la conexión del GS.';
+    }
+  };
+  document.getElementById('cfgMasterPin').addEventListener('keydown', function(e){
+    if(e.key === 'Enter') document.getElementById('btnCfgUnlock').click();
+  });
+
+  document.getElementById('btnCfgToggleUrl').onclick = function(){
+    const el = document.getElementById('cfgSheetUrl');
+    el.type = el.type === 'password' ? 'text' : 'password';
+  };
+  document.getElementById('btnCfgToggleToken').onclick = function(){
+    const el = document.getElementById('cfgSheetToken');
+    el.type = el.type === 'password' ? 'text' : 'password';
+  };
+
   document.getElementById('btnCfgSave').onclick = function(){
+    if(!isCfgUnlocked()) return;
     const url   = document.getElementById('cfgSheetUrl').value.trim();
     const token = document.getElementById('cfgSheetToken').value.trim();
     if(url) localStorage.setItem(LS_URL, url);
     if(token) localStorage.setItem(LS_TOKEN, token);
     const msg = document.getElementById('cfgSaveMsg');
+    msg.style.color = '#6ee7b7';
     msg.textContent = '✅ Configuración guardada en este dispositivo';
     msg.style.display = 'block';
-    setTimeout(()=>{ msg.style.display='none'; }, 2500);
+    setTimeout(function(){ msg.style.display='none'; }, 2500);
   };
 
-  // Borrar config (vuelve a los valores hardcodeados)
   document.getElementById('btnCfgClear').onclick = function(){
+    if(!isCfgUnlocked()) return;
+    if(!confirm('¿Borrar URL y token guardados en este dispositivo?')) return;
     localStorage.removeItem(LS_URL);
     localStorage.removeItem(LS_TOKEN);
-    document.getElementById('cfgSheetUrl').value   = 'https://script.google.com/macros/s/AKfycbyYBqV7x1YMZ-I1I934-DWJMaUQnQJvJZGjOktHdAqnGjkOlgLTtNCfWga2B2lwu_J7Sg/exec';
-    document.getElementById('cfgSheetToken').value = 'NX_SENDERO_CEC8AC8FB1FB';
+    document.getElementById('cfgSheetUrl').value = '';
+    document.getElementById('cfgSheetToken').value = '';
     const msg = document.getElementById('cfgSaveMsg');
-    msg.textContent = '🗑️ Configuración borrada — usando valores por defecto';
+    msg.style.color = '#fcd34d';
+    msg.textContent = '🗑️ Config borrada. Se usarán valores internos por defecto (siguen ocultos).';
     msg.style.display = 'block';
-    setTimeout(()=>{ msg.style.display='none'; }, 2500);
+    setTimeout(function(){ msg.style.display='none'; }, 2800);
   };
 
-  // Toggle panel config
+  document.getElementById('btnCfgLock').onclick = function(){
+    setCfgUnlocked(false);
+    applyCfgUI();
+  };
+
   document.getElementById('btnSplashConfig').onclick = function(){
     const p = document.getElementById('splashConfigPanel');
-    p.style.display = p.style.display === 'none' ? 'block' : 'none';
-    if(p.style.display === 'block') cargarCfg();
+    const open = p.style.display === 'none' || !p.style.display;
+    p.style.display = open ? 'block' : 'none';
+    if(open){
+      // Siempre pedir clave al abrir (sesión de pestaña)
+      setCfgUnlocked(false);
+      applyCfgUI();
+      const pin = document.getElementById('cfgMasterPin');
+      if(pin) setTimeout(function(){ pin.focus(); }, 100);
+    }
   };
 
-  // Ingresar al cotizador
   document.getElementById('btnSplashEnter').onclick = function(){
     document.getElementById('splashScreen').style.display = 'none';
   };
 
-  // Cargar al abrir por si el panel ya está visible
-  cargarCfg();
+  // No precargar URL/token a la vista
+  applyCfgUI();
 })();
 </script>
 
