@@ -3813,6 +3813,7 @@
         remoto.forEach(r => {
           const entry = {
             id: r.id || ('sheet_' + Date.now() + '_' + added),
+            sheetRow: r.sheetRow || null,
             fechaHora: r.fechaHora || '',
             asesor: r.asesor || '',
             cliente: r.cliente || '—',
@@ -3822,6 +3823,9 @@
             totalClp: Number(r.totalClp) || 0,
             cuotas: r.cuotas || '',
             texto: r.texto || r.textoCompleto || '',
+            estado: r.estado || 'cotizacion',
+            folio: r.folio || '',
+            fechaContrato: r.fechaContrato || '',
             source: 'sheet'
           };
           const k = histKey(entry);
@@ -4275,20 +4279,86 @@
       // ═══════════════════════════════════════════════════════
       // REGISTRAR CONTRATO EFECTIVO
       // ═══════════════════════════════════════════════════════
-      function abrirModalContrato() {
-        const payload = buildCotizacionPayload();
-        const cliente = payload.cliente || '—';
-        const asesor  = payload.asesor  || state.advisorName || '—';
-        const uf      = payload.totalUf || 0;
-        const clp     = payload.totalClp || 0;
-        const prod    = payload.producto || payload.pestaña || '—';
+      function cotizacionesAbiertasLocales() {
+        const hist = filterHistByPrivacy(JSON.parse(localStorage.getItem(HIST_LS) || '[]'));
+        return hist.filter(h => {
+          const est = String(h.estado || 'cotizacion').toLowerCase();
+          return est !== 'contrato' && est !== 'anulada';
+        }).slice(0, 30);
+      }
 
-        // Mostrar resumen
-        document.getElementById('contratoResumen').innerHTML =
-          `<strong>Cliente:</strong> ${cliente}<br>` +
-          `<strong>Asesor:</strong> ${asesor}<br>` +
-          `<strong>Producto:</strong> ${prod}<br>` +
-          `<strong>Total:</strong> ${Number(uf).toFixed(2)} UF · $${Math.round(clp).toLocaleString('es-CL')}`;
+      let _contratoSelected = null;
+
+      async function abrirModalContrato() {
+        if (!state.advisorName || !String(state.advisorName).trim()) {
+          showToast('Entra primero con tu nombre y clave de asesor');
+          return;
+        }
+        // Sync para tener ids de Sheet
+        try { await sincronizarHistorialDesdeSheet(true); } catch (e) {}
+
+        const payload = buildCotizacionPayload();
+        const abiertas = cotizacionesAbiertasLocales();
+        const sel = document.getElementById('contratoCotizacionSelect');
+        const actualLabel = 'Actual en pantalla · ' + (payload.cliente || '—') + ' · ' +
+          Number(payload.totalUf || 0).toFixed(2) + ' UF';
+        sel.innerHTML = '<option value="__current__">' + actualLabel + '</option>' +
+          abiertas.map((h, i) => {
+            const id = h.id || ('local_' + i);
+            const est = h.estado || 'cotizacion';
+            const lab = (h.cliente || '—') + ' · ' + Number(h.totalUf || 0).toFixed(2) + ' UF · ' +
+              (h.fechaHora || '') + (h.sheetRow ? ' · fila ' + h.sheetRow : '') + ' · ' + est;
+            return '<option value="' + String(id).replace(/"/g, '') + '">' + lab.replace(/</g, '') + '</option>';
+          }).join('');
+
+        _contratoSelected = { mode: 'current', payload: payload, sheetRow: null, id: null };
+
+        function refreshResumen() {
+          const p = _contratoSelected.payload || payload;
+          const extra = _contratoSelected.sheetRow
+            ? ('<br><strong>Fila Sheet:</strong> ' + _contratoSelected.sheetRow)
+            : '';
+          document.getElementById('contratoResumen').innerHTML =
+            '<strong>Cliente:</strong> ' + (p.cliente || '—') + '<br>' +
+            '<strong>Asesor:</strong> ' + (p.asesor || state.advisorName || '—') + '<br>' +
+            '<strong>Producto:</strong> ' + (p.producto || p.pestaña || '—') + '<br>' +
+            '<strong>Total:</strong> ' + Number(p.totalUf || 0).toFixed(2) + ' UF · $' +
+            Math.round(Number(p.totalClp || 0)).toLocaleString('es-CL') +
+            extra +
+            '<br><span style="font-size:11px;opacity:.85">Al confirmar se cerrará esta cotización con el folio indicado.</span>';
+        }
+        refreshResumen();
+
+        sel.onchange = function() {
+          const v = sel.value;
+          if (v === '__current__') {
+            _contratoSelected = { mode: 'current', payload: buildCotizacionPayload(), sheetRow: null, id: null };
+          } else {
+            const h = abiertas.find(x => String(x.id) === v) || abiertas.find(x => String(x.sheetRow) === v.replace('sheet_',''));
+            if (h) {
+              _contratoSelected = {
+                mode: 'hist',
+                payload: {
+                  asesor: h.asesor || state.advisorName,
+                  cliente: h.cliente,
+                  pestaña: h.pestaña,
+                  producto: h.producto,
+                  modalidad: h.modalidad || '',
+                  totalUf: h.totalUf,
+                  totalClp: h.totalClp,
+                  cuotas: h.cuotas,
+                  ufDia: h.ufDia || state.ufValue,
+                  piePct: h.piePct || 0,
+                  fechaHora: h.fechaHora,
+                  textoCompleto: h.texto || ''
+                },
+                sheetRow: h.sheetRow || (String(h.id || '').indexOf('sheet_') === 0 ? Number(String(h.id).replace('sheet_', '')) : null),
+                id: h.id
+              };
+            }
+          }
+          refreshResumen();
+        };
 
         document.getElementById('contratoFolioInput').value = '';
         const msg = document.getElementById('contratoModalMsg');
@@ -4301,6 +4371,10 @@
         document.getElementById('contratoModal').classList.remove('open');
       }
 
+      function validarFolioFormato(folio) {
+        return /^[A-Z0-9\-]{3,20}$/.test(folio);
+      }
+
       async function confirmarContrato() {
         const folio  = (document.getElementById('contratoFolioInput').value || '').trim().toUpperCase();
         const msg    = document.getElementById('contratoModalMsg');
@@ -4309,6 +4383,11 @@
         if (!folio) {
           msg.style.cssText = 'display:block;background:#fef2f2;color:#991b1b;border:1px solid #fca5a5;border-radius:8px;padding:8px;margin-top:12px;text-align:center;font-size:12px;font-weight:700';
           msg.textContent = '⚠️ Ingresa el N° de folio del talonario';
+          return;
+        }
+        if (!validarFolioFormato(folio)) {
+          msg.style.cssText = 'display:block;background:#fef2f2;color:#991b1b;border:1px solid #fca5a5;border-radius:8px;padding:8px;margin-top:12px;text-align:center;font-size:12px;font-weight:700';
+          msg.textContent = '⚠️ Folio inválido (3–20 letras/números/guión)';
           return;
         }
 
@@ -4320,64 +4399,99 @@
           return;
         }
 
+        const base = (_contratoSelected && _contratoSelected.payload) ? _contratoSelected.payload : buildCotizacionPayload();
+        const uf = Number(base.totalUf || 0).toFixed(2);
+        const clp = Math.round(Number(base.totalClp || 0)).toLocaleString('es-CL');
+        if (!window.confirm('¿Cerrar cotización de ' + (base.cliente || 'cliente') + ' por ' + uf + ' UF ($' + clp + ') con folio ' + folio + '?')) {
+          return;
+        }
+
         btn.textContent = '⏳ Registrando…';
         btn.disabled = true;
 
-        const payload = buildCotizacionPayload();
-        payload.folio = folio;
+        const payload = Object.assign({}, base, {
+          action: 'registrarContrato',
+          token: token,
+          folio: folio,
+          asesor: base.asesor || state.advisorName,
+          sheetRow: _contratoSelected && _contratoSelected.sheetRow ? _contratoSelected.sheetRow : undefined,
+          id: _contratoSelected && _contratoSelected.id ? _contratoSelected.id : undefined
+        });
 
-        // Enviar como JSON en parámetro data (más confiable que base64)
         const dataStr = JSON.stringify(payload);
-        const url = sheetUrl
+        let url = sheetUrl
           + '?action=registrarContrato'
           + '&token=' + encodeURIComponent(token)
           + '&data='  + encodeURIComponent(dataStr);
+        if (url.length > 1500 && typeof utf8ToBase64 === 'function') {
+          url = sheetUrl
+            + '?action=registrarContrato'
+            + '&token=' + encodeURIComponent(token)
+            + '&dataB64=' + encodeURIComponent(utf8ToBase64(dataStr));
+        }
 
         try {
           const ctrl = new AbortController();
-          setTimeout(() => ctrl.abort(), 20000);
-          const r = await fetch(url, { method:'GET', mode:'cors', redirect:'follow', signal:ctrl.signal });
-          const t = await r.text();
+          const timer = setTimeout(() => ctrl.abort(), 20000);
+          let resp, textBody;
+          try {
+            resp = await fetch(url, { method: 'GET', mode: 'cors', redirect: 'follow', signal: ctrl.signal });
+            textBody = await resp.text();
+          } finally { clearTimeout(timer); }
+
           let d;
-          try { const m = t.match(/\{[\s\S]*"ok"[\s\S]*\}/); d = m ? JSON.parse(m[0]) : JSON.parse(t); }
-          catch(e) { d = { ok: r.ok }; }
+          try {
+            const m = textBody.match(/\{[\s\S]*"ok"[\s\S]*\}/);
+            d = m ? JSON.parse(m[0]) : JSON.parse(textBody);
+          } catch (e) { d = { ok: false, error: 'Respuesta inválida' }; }
 
           if (d.ok) {
-            // Actualizar historial local: marcar como contrato
             try {
               const hist = JSON.parse(localStorage.getItem(HIST_LS) || '[]');
-              const asesorN = (payload.asesor || '').toLowerCase().trim();
-              const clienteN = (payload.cliente || '').toLowerCase().trim();
-              for (let i = hist.length - 1; i >= 0; i--) {
-                const hA = (hist[i].asesor  || '').toLowerCase().trim();
-                const hC = (hist[i].cliente || '').toLowerCase().trim();
-                if (hA === asesorN && hC === clienteN && hist[i].estado !== 'contrato') {
-                  hist[i].estado       = 'contrato';
-                  hist[i].folio        = folio;
-                  hist[i].fechaContrato= new Date().toLocaleString('es-CL');
-                  break;
+              const asesorN = (payload.asesor || '').toLowerCase();
+              const clienteN = (payload.cliente || '').toLowerCase();
+              let updated = false;
+              for (let i = 0; i < hist.length; i++) {
+                if (payload.id && String(hist[i].id) === String(payload.id)) {
+                  hist[i].estado = 'contrato'; hist[i].folio = folio; updated = true; break;
+                }
+                if (payload.sheetRow && hist[i].sheetRow === payload.sheetRow) {
+                  hist[i].estado = 'contrato'; hist[i].folio = folio; updated = true; break;
+                }
+              }
+              if (!updated) {
+                for (let i = 0; i < hist.length; i++) {
+                  const hA = String(hist[i].asesor || '').toLowerCase();
+                  const hC = String(hist[i].cliente || '').toLowerCase();
+                  if (hA === asesorN && hC === clienteN && hist[i].estado !== 'contrato') {
+                    hist[i].estado = 'contrato';
+                    hist[i].folio = folio;
+                    break;
+                  }
                 }
               }
               localStorage.setItem(HIST_LS, JSON.stringify(hist));
-            } catch(e) {}
+            } catch (e) {}
 
             msg.style.cssText = 'display:block;background:#f0fdf4;color:#166534;border:1px solid #86efac;border-radius:8px;padding:8px;margin-top:12px;text-align:center;font-size:12px;font-weight:700';
-            msg.textContent   = '✅ Contrato N° ' + folio + ' registrado correctamente';
+            msg.textContent = '✅ Contrato N° ' + folio + ' registrado correctamente';
             showToast('✅ Contrato ' + folio + ' registrado');
 
-            // Actualizar estado visual del botón principal
             const btnRC = document.getElementById('btnRegistrarContrato');
-            btnRC.style.background = 'linear-gradient(135deg,#64748b,#334155)';
-            btnRC.innerHTML = '<span>✅</span> Contrato registrado · Folio ' + folio;
-            btnRC.disabled = true;
-
-            // Mostrar estado en la pantalla principal
+            if (btnRC) {
+              btnRC.style.background = 'linear-gradient(135deg,#64748b,#334155)';
+              btnRC.innerHTML = '<span>✅</span> Contrato registrado · Folio ' + folio;
+              btnRC.disabled = true;
+            }
             const st = document.getElementById('contratoStatus');
-            st.className = 'text-xs font-semibold text-center py-1.5 rounded-lg bg-green-50 text-green-800 border border-green-300';
-            st.textContent = '✅ Contrato N° ' + folio + ' registrado en Google Sheets';
-            st.classList.remove('hidden');
-
-            setTimeout(() => cerrarModalContrato(), 2000);
+            if (st) {
+              st.className = 'text-xs font-semibold text-center py-1.5 rounded-lg bg-green-50 text-green-800 border border-green-300';
+              st.textContent = '✅ Contrato N° ' + folio + ' registrado en Google Sheets';
+              st.classList.remove('hidden');
+            }
+            setTimeout(() => cerrarModalContrato(), 1800);
+            try { if (typeof renderHistorial === 'function') renderHistorial(); } catch (e) {}
+            try { if (typeof renderDashboard === 'function') renderDashboard(); } catch (e) {}
           } else if (d.duplicate) {
             msg.style.cssText = 'display:block;background:#fffbeb;color:#92400e;border:1px solid #fcd34d;border-radius:8px;padding:8px;margin-top:12px;text-align:center;font-size:12px;font-weight:700';
             msg.textContent = '⚠️ Folio ' + folio + ' ya existe — no se duplica';
@@ -4389,7 +4503,7 @@
             btn.textContent = '✅ Confirmar Contrato';
             btn.disabled = false;
           }
-        } catch(err) {
+        } catch (err) {
           msg.style.cssText = 'display:block;background:#fef2f2;color:#991b1b;border:1px solid #fca5a5;border-radius:8px;padding:8px;margin-top:12px;text-align:center;font-size:12px;font-weight:700';
           msg.textContent = '⚠️ Sin conexión. Intenta nuevamente.';
           btn.textContent = '✅ Confirmar Contrato';
