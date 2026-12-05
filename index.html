@@ -937,10 +937,21 @@
         </div>
 
         <div class="md:col-span-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
-          <label for="piePctInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700">
-            Pie Inicial (%)
-          </label>
-          <div class="flex items-center bg-white border border-slate-300 rounded-lg px-2.5 py-1.5">
+          <!-- Selector modo pie -->
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Pie Inicial</span>
+            <div class="flex items-center bg-white border border-slate-200 rounded-lg overflow-hidden text-[11px] font-bold">
+              <button type="button" id="pieModePercent"
+                class="px-2.5 py-1 transition"
+                style="background:#0f4c3a;color:#fff">% Porcentaje</button>
+              <button type="button" id="pieModeClp"
+                class="px-2.5 py-1 transition"
+                style="background:transparent;color:#64748b">$ Monto fijo</button>
+            </div>
+          </div>
+
+          <!-- Input % -->
+          <div id="piePctWrap" class="flex items-center bg-white border border-slate-300 rounded-lg px-2.5 py-1.5">
             <input
               type="number"
               id="piePctInput"
@@ -948,16 +959,33 @@
               max="95"
               step="1"
               inputmode="numeric"
+              placeholder="0"
               class="w-full font-extrabold text-base text-slate-900 bg-transparent outline-none text-right"
             />
             <span class="text-xs font-bold text-slate-500 ml-1.5">%</span>
           </div>
+
+          <!-- Input $ (monto fijo) -->
+          <div id="pieClpWrap" class="hidden flex items-center bg-white border border-amber-400 rounded-lg px-2.5 py-1.5">
+            <span class="text-xs font-bold text-slate-500 mr-1">$</span>
+            <input
+              type="number"
+              id="pieClpInput"
+              min="0"
+              step="1000"
+              inputmode="numeric"
+              placeholder="0"
+              class="w-full font-extrabold text-base text-slate-900 bg-transparent outline-none"
+            />
+          </div>
+
+          <!-- Resultado -->
           <div id="pieMoneyBox" class="rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-2">
-            <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800">Pie a recibir (en $)</div>
+            <div id="pieLabelResult" class="text-[10px] font-bold uppercase tracking-wider text-amber-800">Pie a recibir (en $)</div>
             <div id="pieMoneyClp" class="text-lg font-extrabold text-amber-950 leading-tight">$0</div>
             <div id="pieMoneyUf" class="text-[11px] font-semibold text-amber-900/80">0,00 UF</div>
           </div>
-          <p class="text-[11px] text-slate-500 leading-tight">
+          <p id="pieHint" class="text-[11px] text-slate-500 leading-tight">
             Ejemplo: total $4.000.000 con 10% de pie → <b>$400.000</b> al contado.
           </p>
         </div>
@@ -2660,14 +2688,37 @@
           : `Sin pie · Dividido en ${cuotas} ${cuotas === 1 ? "cuota" : "cuotas"}`;
         // Monto del pie en $ junto al % (para el asesor)
         const pieMoneyClp = document.getElementById("pieMoneyClp");
-        const pieMoneyUf = document.getElementById("pieMoneyUf");
+        const pieMoneyUf  = document.getElementById("pieMoneyUf");
+        const pieLblRes   = document.getElementById("pieLabelResult");
         if (pieMoneyClp) {
           pieMoneyClp.textContent = piePct > 0 ? fmtClp(mainPieClp) : "$0";
         }
         if (pieMoneyUf) {
-          pieMoneyUf.textContent = piePct > 0
-            ? `${fmtUf(mainPieUf)} · ${piePct}% del total`
-            : "Sin pie (0%)";
+          if (_pieModo === 'clp') {
+            // Modo monto fijo: mostrar % equivalente calculado
+            pieMoneyUf.textContent = piePct > 0
+              ? `${fmtUf(mainPieUf)} · equivale al ${piePct.toFixed(1)}% del total`
+              : "Sin pie (0%)";
+            if (pieLblRes) pieLblRes.textContent = 'Equivale a (%)';
+          } else {
+            pieMoneyUf.textContent = piePct > 0
+              ? `${fmtUf(mainPieUf)} · ${piePct}% del total`
+              : "Sin pie (0%)";
+            if (pieLblRes) pieLblRes.textContent = 'Pie a recibir (en $)';
+          }
+        }
+        // Sincronizar input $ con el totalClp recién calculado (para que sea exacto)
+        if (_pieModo === 'clp') {
+          const inpClp = document.getElementById('pieClpInput');
+          if (inpClp && document.activeElement !== inpClp && piePct > 0) {
+            inpClp.value = Math.round(mainPieClp);
+          }
+        } else {
+          // Modo %: sincronizar input % con state
+          const inpPct = document.getElementById('piePctInput');
+          if (inpPct && document.activeElement !== inpPct) {
+            inpPct.value = piePct > 0 ? piePct : (piePct === 0 ? '' : '');
+          }
         }
 
         // 5. Vista previa texto & miniatura imagen referencial
@@ -2906,10 +2957,72 @@
         persistState();
         render();
       });
+      // ═══════════════════════════════════════════════════
+      // PIE DUAL: % ↔ Monto fijo en $
+      // ═══════════════════════════════════════════════════
+      let _pieModo = 'pct'; // 'pct' | 'clp'
+
+      function activarModoPie(modo) {
+        _pieModo = modo;
+        const btnPct = document.getElementById('pieModePercent');
+        const btnClp = document.getElementById('pieModeClp');
+        const wrapPct = document.getElementById('piePctWrap');
+        const wrapClp = document.getElementById('pieClpWrap');
+        const hint    = document.getElementById('pieHint');
+        const lbl     = document.getElementById('pieLabelResult');
+
+        if (modo === 'pct') {
+          btnPct.style.background = '#0f4c3a'; btnPct.style.color = '#fff';
+          btnClp.style.background = 'transparent'; btnClp.style.color = '#64748b';
+          wrapPct.classList.remove('hidden');
+          wrapClp.classList.add('hidden');
+          lbl.textContent  = 'Pie a recibir (en $)';
+          hint.innerHTML   = 'Ejemplo: total $4.000.000 con 10% de pie → <b>$400.000</b> al contado.';
+        } else {
+          btnClp.style.background = '#92400e'; btnClp.style.color = '#fff';
+          btnPct.style.background = 'transparent'; btnPct.style.color = '#64748b';
+          wrapClp.classList.remove('hidden');
+          wrapPct.classList.add('hidden');
+          lbl.textContent  = 'Equivale a (%)';
+          hint.innerHTML   = 'Ingresa el monto fijo en $ que el cliente pagará al contado.';
+        }
+        render();
+      }
+
+      // Obtener totalClp actual del cotizador (para cálculo inverso)
+      function getTotalClpActual() {
+        try {
+          const r = calcularResultado ? calcularResultado() : null;
+          if (r) return Number(r.totalClp || r.finalClp || r.niTotalClp || 0);
+        } catch(e) {}
+        // Fallback: leer del DOM
+        const el = document.getElementById('cuotaMainClp');
+        if (el) {
+          const txt = el.textContent.replace(/[^0-9]/g,'');
+          return Number(txt) || 0;
+        }
+        return 0;
+      }
+
+      // Listener modo %
+      document.getElementById('pieModePercent').addEventListener('click', () => activarModoPie('pct'));
+      document.getElementById('pieModeClp').addEventListener('click',     () => activarModoPie('clp'));
+
+      // Input %
       document.getElementById("piePctInput").addEventListener("input", (e) => {
         if (e.target.value === "") return;
         const p = Number(e.target.value);
-        if (!isNaN(p) && p >= 0) { state.piePct = Math.min(95, p); persistState(); render(); }
+        if (!isNaN(p) && p >= 0) {
+          state.piePct = Math.min(95, p);
+          // Sincronizar el input $ si está visible
+          const totalClp = getTotalClpActual();
+          if (totalClp > 0) {
+            const montoClp = Math.round(totalClp * (state.piePct / 100));
+            const inp = document.getElementById('pieClpInput');
+            if (inp) inp.value = montoClp > 0 ? montoClp : '';
+          }
+          persistState(); render();
+        }
       });
       document.getElementById("piePctInput").addEventListener("blur", (e) => {
         let p = Number(e.target.value);
@@ -2917,8 +3030,32 @@
         if (p > 95) p = 95;
         state.piePct = p;
         e.target.value = String(p);
-        persistState();
-        render();
+        persistState(); render();
+      });
+
+      // Input $ (monto fijo → calcula %)
+      document.getElementById('pieClpInput').addEventListener('input', (e) => {
+        if (e.target.value === '') { state.piePct = 0; render(); return; }
+        const monto    = Number(e.target.value);
+        const totalClp = getTotalClpActual();
+        if (!isNaN(monto) && monto >= 0 && totalClp > 0) {
+          const pct = Math.min(95, Math.round((monto / totalClp) * 100 * 10) / 10);
+          state.piePct = pct;
+          // Mostrar % equivalente en el input % (sin foco)
+          const inp = document.getElementById('piePctInput');
+          if (inp) inp.value = pct.toFixed(1);
+          persistState(); render();
+        }
+      });
+      document.getElementById('pieClpInput').addEventListener('blur', (e) => {
+        const monto    = Number(e.target.value) || 0;
+        const totalClp = getTotalClpActual();
+        if (totalClp > 0) {
+          const pct = Math.min(95, Math.round((monto / totalClp) * 100 * 10) / 10);
+          state.piePct = pct;
+          document.getElementById('piePctInput').value = pct.toFixed(1);
+        }
+        persistState(); render();
       });
 
       // EVENTOS FIRMA Y ENVÍO
